@@ -1,32 +1,32 @@
-# 🛍️ Modern E-Commerce Platform with Full-Text Search Engine
+# Modern E-Commerce Platform with Full-Text Search Engine
 
-A production-ready full-stack E-Commerce platform featuring an advanced PostgreSQL Full-Text & Trigram search engine, transactional inventory management, multi-language localization (Arabic / English), and Redis-accelerated caching.
+A production-ready full-stack E-Commerce platform featuring an advanced PostgreSQL Full-Text and Trigram search engine, transactional inventory management, multi-language localization (Arabic / English), and Redis-accelerated caching.
 
 Designed and architected following modern backend and frontend engineering standards.
 
 ---
 
-## 🌟 Key Highlights & Engineering Features
+## Key Highlights and Engineering Features
 
-- **🚀 Dual-Layer Search Engine:**
+- **Dual-Layer Search Engine:**
   - **Full-Text Search:** Native PostgreSQL `tsvector` + GIN indexing with weighted ranking (`ts_rank`).
   - **Fuzzy / Trigram Search:** `pg_trgm` extension for typo tolerance and similarity matching.
   - Sub-5ms search execution times with Redis caching fallback.
-- **🛡️ Enterprise Security & Auth:**
+- **Enterprise Security and Auth:**
   - Stateless JWT authentication with Role-Based Access Control (**RBAC**): `CUSTOMER` vs `ADMIN`.
   - Passwords hashed using `bcrypt` (salt rounds = 10).
   - NestJS Guards (`JwtAuthGuard`, `RolesGuard`) protecting sensitive endpoints.
-- **⚡ ACID Transactions & Stock Control:**
+- **ACID Transactions and Stock Control:**
   - Orders executed inside isolated database transactions (`$transaction`) guaranteeing stock deduction consistency.
   - Historical price snapshotting per order item.
-- **🌐 Localization & Internationalization (i18n):**
-  - Instant client-side language switching (Arabic with RTL support & English).
-- **📊 Interactive API Documentation:**
+- **Localization and Internationalization (i18n):**
+  - Instant client-side language switching (Arabic with RTL support and English).
+- **Interactive API Documentation:**
   - Fully documented OpenAPI / Swagger schema at `/api/docs`.
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 ```
                   ┌─────────────────────────────────────────┐
@@ -51,7 +51,7 @@ Designed and architected following modern backend and frontend engineering stand
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
 ```
 ├── ecommerce-search-api/          # NestJS Backend API
@@ -82,7 +82,7 @@ Designed and architected following modern backend and frontend engineering stand
 
 ---
 
-## 🚀 Quick Start Guide
+## Quick Start Guide
 
 ### Prerequisites
 - Node.js (v18+)
@@ -117,7 +117,7 @@ npm run dev
 
 ---
 
-## 🔑 Demo Credentials
+## Demo Credentials
 
 | Role | Email | Password |
 |---|---|---|
@@ -126,7 +126,7 @@ npm run dev
 
 ---
 
-## 🧪 Testing
+## Testing
 
 ```bash
 cd ecommerce-search-api
@@ -137,6 +137,6 @@ npm run build      # Verify production build compilation
 
 ---
 
-## 👨‍💻 Author
+## Author
 - **GitHub:** [@ezzat462](https://github.com/ezzat462)
 - **Role:** Full-Stack / Backend Engineer
