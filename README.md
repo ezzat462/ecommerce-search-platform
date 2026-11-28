@@ -1,6 +1,6 @@
 # Modern E-Commerce Platform with Full-Text Search Engine
 
-A production-ready full-stack E-Commerce platform featuring an advanced PostgreSQL Full-Text and Trigram search engine, transactional inventory management, multi-language localization (Arabic / English), and Redis-accelerated caching.
+A full-stack E-Commerce platform featuring a PostgreSQL Full-Text and Trigram search engine, transactional inventory management, multi-language localization (Arabic / English), and Redis-accelerated caching.
 
 Designed and architected following modern backend and frontend engineering standards.
 
@@ -11,7 +11,6 @@ Designed and architected following modern backend and frontend engineering stand
 - **Dual-Layer Search Engine:**
   - **Full-Text Search:** Native PostgreSQL `tsvector` + GIN indexing with weighted ranking (`ts_rank`).
   - **Fuzzy / Trigram Search:** `pg_trgm` extension for typo tolerance and similarity matching.
-  - Sub-5ms search execution times with Redis caching fallback.
 - **Enterprise Security and Auth:**
   - Stateless JWT authentication with Role-Based Access Control (**RBAC**): `CUSTOMER` vs `ADMIN`.
   - Passwords hashed using `bcrypt` (salt rounds = 10).
