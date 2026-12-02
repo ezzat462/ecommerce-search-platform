@@ -49,7 +49,12 @@ model Category {
 model Product {
   id          String   @id @default(uuid())
   name        String
+  // Arabic name/description — shown when the UI language is Arabic.
+  // Nullable so older rows (created before this field existed) keep
+  // working; the frontend falls back to the English name/description.
+  nameAr      String?
   description String
+  descriptionAr String?
   price       Decimal  @db.Decimal(10, 2)
   stock       Int      @default(0)
   rating      Float    @default(0) // average rating, kept in sync by ReviewsService
@@ -88,6 +93,14 @@ model Order {
   user      User        @relation(fields: [userId], references: [id])
   status    OrderStatus @default(PENDING)
   total     Decimal     @db.Decimal(10, 2)
+  // Mock payment (TEST MODE — no real gateway, no real charge).
+  // paymentMethod: 'MOCK_CARD' (test card) or 'COD' (cash on delivery).
+  // paymentStatus: 'PAID' when the mock card "charge" succeeded,
+  // 'PENDING' for cash on delivery. transactionId is the fake id
+  // returned by the mock payment service (null for COD).
+  paymentMethod String  @default("COD")
+  paymentStatus String  @default("PENDING")
+  transactionId String?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
   items     OrderItem[]
