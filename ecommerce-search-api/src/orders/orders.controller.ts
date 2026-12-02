@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@ne
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { OrdersService } from './orders.service';
-import { ListOrdersDto, UpdateOrderStatusDto } from './dto/order.dto';
+import { CreateOrderDto, ListOrdersDto, UpdateOrderStatusDto } from './dto/order.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -16,8 +16,12 @@ export class OrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
   @Post()
-  createOrder(@CurrentUser() user: { userId: string }) {
-    return this.ordersService.createOrder(user.userId);
+  createOrder(
+    @CurrentUser() user: { userId: string },
+    @Body() dto?: CreateOrderDto,
+  ) {
+    // dto is optional: old clients POST /orders with no body (COD).
+    return this.ordersService.createOrder(user.userId, dto);
   }
 
   @Get()
