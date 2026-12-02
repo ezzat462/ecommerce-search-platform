@@ -29,13 +29,24 @@ export class ProductsService {
     return product;
   }
 
-  create(dto: CreateProductDto) {
+  async create(dto: CreateProductDto) {
+    // A bad categoryId would otherwise fail inside Prisma with a
+    // foreign-key error (500). Validate it first and answer 404.
+    await this.requireCategory(dto.categoryId);
     return this.prisma.product.create({ data: dto });
   }
 
   async update(id: string, dto: UpdateProductDto) {
     await this.getById(id);
+    if (dto.categoryId) await this.requireCategory(dto.categoryId);
     return this.prisma.product.update({ where: { id }, data: dto });
+  }
+
+  private async requireCategory(categoryId: string) {
+    const category = await this.prisma.category.findUnique({
+      where: { id: categoryId },
+    });
+    if (!category) throw new NotFoundException('Category not found');
   }
 
   async remove(id: string) {
