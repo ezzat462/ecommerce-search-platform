@@ -1,6 +1,6 @@
 // صفحة تسجيل الدخول — POST /auth/login
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useLanguage } from '../language';
 
@@ -8,6 +8,9 @@ export default function LoginPage() {
   const { login } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const location = useLocation();
+  // لو جاي من صفحة الدفع (ضيف) نرجّعه ليها بعد الدخول بدل الرئيسية.
+  const from = (location.state as { from?: string } | null)?.from;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -19,7 +22,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await login(email, password);
-      navigate('/'); // بعد الدخول بنرجع للرئيسية
+      navigate(from ?? '/');
     } catch (err) {
       setError(err instanceof Error ? err.message : t('auth.loginError'));
     } finally {
@@ -54,6 +57,9 @@ export default function LoginPage() {
           {busy ? t('auth.loggingIn') : t('auth.loginBtn')}
         </button>
       </form>
+      <p className="auth-links">
+        <Link to="/forgot-password">{t('auth.forgot')}</Link>
+      </p>
       <p className="muted">
         {t('auth.demo')}
         <br />

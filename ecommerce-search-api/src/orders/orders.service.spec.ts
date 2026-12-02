@@ -33,6 +33,27 @@ describe('OrdersService — transaction & stock logic (mocked Prisma)', () => {
   const headphones = { productId: 'p1', quantity: 2, product: { name: 'Headphones', price: 50, stock: 5 } };
   const mouse = { productId: 'p2', quantity: 1, product: { name: 'Mouse', price: 25, stock: 10 } };
 
+  it('stores the shipping details on the order', async () => {
+    const { service, tx } = makeService([mouse]);
+    await service.createOrder('user-1', {
+      paymentMethod: 'COD',
+      shippingAddress: ' 12 Tahrir St ',
+      shippingCity: 'Cairo',
+      shippingPhone: '01012345678',
+    });
+    const data = tx.order.create.mock.calls[0][0].data;
+    expect(data.shippingAddress).toBe('12 Tahrir St');
+    expect(data.shippingCity).toBe('Cairo');
+    expect(data.shippingPhone).toBe('01012345678');
+  });
+
+  it('still works with no shipping details (old clients)', async () => {
+    const { service, tx } = makeService([mouse]);
+    await service.createOrder('user-1');
+    const data = tx.order.create.mock.calls[0][0].data;
+    expect(data.shippingAddress).toBeNull();
+  });
+
   it('creates an order, decrements stock and clears the cart', async () => {
     const { service, tx } = makeService([headphones, mouse]);
     const order = await service.createOrder('user-1');

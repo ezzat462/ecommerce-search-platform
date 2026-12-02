@@ -42,6 +42,9 @@ export default function CheckoutPage() {
   const [cvc, setCvc] = useState('123');
   const [cardName, setCardName] = useState('Demo Customer');
   const [processing, setProcessing] = useState(false);
+  const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [phone, setPhone] = useState('');
 
   useEffect(() => {
     async function load() {
@@ -94,6 +97,20 @@ export default function CheckoutPage() {
     if (!user || processing) return;
     setError('');
 
+    if (!address.trim() || !city.trim()) {
+      setError(t('checkout.addressRequired'));
+      return;
+    }
+    if (phone.replace(/\D/g, '').length < 8) {
+      setError(t('checkout.phoneInvalid'));
+      return;
+    }
+    const shipping = {
+      shippingAddress: address.trim(),
+      shippingCity: city.trim(),
+      shippingPhone: phone.trim(),
+    };
+
     if (method === 'MOCK_CARD') {
       const digits = cardNumber.replace(/\D/g, '');
       if (digits.length !== 16) {
@@ -107,6 +124,7 @@ export default function CheckoutPage() {
         const order = await ordersApi.create({
           paymentMethod: 'MOCK_CARD',
           cardLast4: digits.slice(-4),
+          ...shipping,
         });
         window.dispatchEvent(new Event(SERVER_CART_CHANGED_EVENT));
         navigate('/orders', { state: { newOrderId: order.id } });
@@ -118,7 +136,7 @@ export default function CheckoutPage() {
     } else {
       setProcessing(true);
       try {
-        const order = await ordersApi.create({ paymentMethod: 'COD' });
+        const order = await ordersApi.create({ paymentMethod: 'COD', ...shipping });
         window.dispatchEvent(new Event(SERVER_CART_CHANGED_EVENT));
         navigate('/orders', { state: { newOrderId: order.id } });
       } catch (err) {
@@ -178,7 +196,7 @@ export default function CheckoutPage() {
                   </Link>{' '}
                   × {row.quantity}
                 </span>
-                <span>${toNumber(row.product.price) * row.quantity}</span>
+                <span>${(toNumber(row.product.price) * row.quantity).toFixed(2)}</span>
               </div>
             ))}
             <div className="row space-between">
@@ -191,6 +209,43 @@ export default function CheckoutPage() {
             </div>
             <div className="row space-between">
               <strong>{t('cart.total', { total: subtotal.toFixed(2) })}</strong>
+            </div>
+          </div>
+
+          <h2>{t('checkout.shipping')}</h2>
+          <div className="card form" style={{ marginBottom: 16, maxWidth: 'none' }}>
+            <label>
+              {t('checkout.address')}
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder={t('checkout.addressPh')}
+                autoComplete="street-address"
+                required
+              />
+            </label>
+            <div className="row">
+              <label className="field grow">
+                {t('checkout.city')}
+                <input
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  autoComplete="address-level2"
+                  required
+                />
+              </label>
+              <label className="field grow">
+                {t('checkout.phone')}
+                <input
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="01x xxxx xxxx"
+                  autoComplete="tel"
+                  required
+                />
+              </label>
             </div>
           </div>
 
@@ -273,7 +328,9 @@ export default function CheckoutPage() {
           {!user ? (
             <div className="error">
               {t('checkout.loginRequired')}{' '}
-              <Link to="/login">{t('checkout.loginBtn')}</Link>
+              <Link to="/login" state={{ from: '/checkout' }}>
+                {t('checkout.loginBtn')}
+              </Link>
             </div>
           ) : (
             <button

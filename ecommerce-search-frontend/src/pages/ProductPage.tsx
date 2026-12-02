@@ -123,7 +123,7 @@ export default function ProductPage() {
             <img
               src={product.imageUrl}
               alt={displayName(product, lang)}
-              style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 8 }}
+              className="product-detail-img"
             />
           </Link>
         )}
