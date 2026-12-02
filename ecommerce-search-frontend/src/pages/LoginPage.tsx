@@ -57,8 +57,6 @@ export default function LoginPage() {
       <p className="muted">
         {t('auth.demo')}
         <br />
-        {t('auth.demoAdmin')} admin@shop.local / Admin123!
-        <br />
         {t('auth.demoCustomer')} customer@shop.local / Customer123!
       </p>
       <p>
