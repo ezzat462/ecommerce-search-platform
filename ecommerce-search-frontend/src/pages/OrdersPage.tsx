@@ -4,6 +4,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ordersApi, toNumber, type Order } from '../api';
 import { useAuth } from '../auth';
 import { useLanguage } from '../language';
+import { displayName } from '../productUtils';
+import { RowsSkeleton } from '../components/Skeleton';
 
 export default function OrdersPage() {
   const { user } = useAuth();
@@ -30,7 +32,14 @@ export default function OrdersPage() {
   }, [user]);
 
   if (!user) return null;
-  if (loading) return <p>{t('common.loading')}</p>;
+  if (loading) {
+    return (
+      <div>
+        <h1>{t('orders.title')}</h1>
+        <RowsSkeleton rows={3} />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -51,11 +60,20 @@ export default function OrdersPage() {
           <p className="muted">
             {new Date(o.createdAt).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')}
           </p>
+          <p className="muted">
+            {t('orders.paymentMethod')}:{' '}
+            {o.paymentMethod ? t(`payment.${o.paymentMethod}`) : t('payment.COD')} —{' '}
+            {t('orders.paymentStatus')}:{' '}
+            {o.paymentStatus ? t(`paymentStatus.${o.paymentStatus}`) : '—'}
+            {o.transactionId ? (
+              <> — {t('orders.transactionId')}: {o.transactionId}</>
+            ) : null}
+          </p>
           <ul>
             {o.items.map((item) => (
               <li key={item.id}>
                 <Link to={`/products/${item.productId}`}>
-                  {item.product?.name ?? item.productId}
+                  {item.product ? displayName(item.product, lang) : item.productId}
                 </Link>{' '}
                 × {item.quantity} — {t('orders.perUnit', { price: `$${toNumber(item.price)}` })}
               </li>
