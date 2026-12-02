@@ -12,6 +12,9 @@ import { SearchDto } from './search.dto';
  *     `plainto_tsquery`, and `ts_rank` gives a relevance score.
  *  2. Trigram fallback: `similarity(name, query)` from the pg_trgm
  *     extension catches typos and partial words (e.g. "headphon").
+ *  2b. Arabic queries: the English tsvector cannot match Arabic text,
+ *     so Arabic words also match with `ILIKE %query%` and
+ *     `similarity()` on the Arabic columns `nameAr` / `descriptionAr`.
  *  3. Final relevance = ts_rank + similarity. Results are sorted by
  *     that score unless the caller asks for price / rating / newest.
  *  4. Results are cached for 60 seconds (Redis if available, otherwise
@@ -35,18 +38,26 @@ export class SearchService {
   /**
    * Simple in-memory relevance score, used by tests and as a fallback.
    * Title matches count most, then description matches, then rating.
-   * Returns a number in [0, ~1.5]; higher = more relevant.
+   * Arabic names/descriptions are scored too (they are part of the
+   * searchable text when present). Returns a number in [0, ~1.5];
+   * higher = more relevant.
    */
   computeRelevance(
-    product: { name: string; description: string; rating: number },
+    product: {
+      name: string;
+      description: string;
+      rating: number;
+      nameAr?: string | null;
+      descriptionAr?: string | null;
+    },
     query: string,
   ): number {
     const q = query.trim().toLowerCase();
     if (!q) return product.rating / 5;
     const words = q.split(/\s+/).filter(Boolean);
     let score = 0;
-    const name = product.name.toLowerCase();
-    const desc = product.description.toLowerCase();
+    const name = `${product.name} ${product.nameAr ?? ''}`.toLowerCase();
+    const desc = `${product.description} ${product.descriptionAr ?? ''}`.toLowerCase();
     for (const w of words) {
       if (name === w) score += 1.0;
       else if (name.includes(w)) score += 0.7;
@@ -57,7 +68,15 @@ export class SearchService {
   }
 
   /** Rank an in-memory list of products by relevance to a query. */
-  rankProducts<T extends { name: string; description: string; rating: number }>(
+  rankProducts<
+    T extends {
+      name: string;
+      description: string;
+      rating: number;
+      nameAr?: string | null;
+      descriptionAr?: string | null;
+    },
+  >(
     products: T[],
     query: string,
   ): T[] {
@@ -82,9 +101,13 @@ export class SearchService {
       const qParam = `$${params.length}`;
       // plainto_tsquery turns "wireless headphones" into a tsquery;
       // ts_rank scores the match; similarity() is the typo-tolerant part.
-      rankExpr = `(ts_rank(p."searchVector", plainto_tsquery('english', ${qParam})) + similarity(p.name, ${qParam}))`;
+      // Arabic queries cannot use the English tsvector, so they also
+      // match with ILIKE %query% and similarity() on the Arabic columns
+      // (nameAr/descriptionAr) — the same parameter is reused for both,
+      // so English queries simply never match the Arabic conditions.
+      rankExpr = `(ts_rank(p."searchVector", plainto_tsquery('english', ${qParam})) + similarity(p.name, ${qParam}) + coalesce(similarity(p."nameAr", ${qParam}), 0) + coalesce(similarity(p."descriptionAr", ${qParam}), 0))`;
       conditions.push(
-        `(p."searchVector" @@ plainto_tsquery('english', ${qParam}) OR similarity(p.name, ${qParam}) > 0.2)`,
+        `(p."searchVector" @@ plainto_tsquery('english', ${qParam}) OR similarity(p.name, ${qParam}) > 0.2 OR p."nameAr" ILIKE '%' || ${qParam} || '%' OR p."descriptionAr" ILIKE '%' || ${qParam} || '%' OR similarity(p."nameAr", ${qParam}) > 0.2 OR similarity(p."descriptionAr", ${qParam}) > 0.2)`,
       );
     }
     if (dto.category) {
@@ -118,7 +141,7 @@ export class SearchService {
     const offsetParam = `$${params.length}`;
 
     const base = `FROM "Product" p JOIN "Category" c ON c.id = p."categoryId" ${where}`;
-    const sql = `SELECT p.id, p.name, p.description, p.price, p.stock, p.rating, p."reviewCount", p."imageUrl", p."categoryId", c.name AS "categoryName", c.slug AS "categorySlug", ${rankExpr} AS relevance ${base} ORDER BY ${orderBy} LIMIT ${limitParam} OFFSET ${offsetParam}`;
+    const sql = `SELECT p.id, p.name, p."nameAr", p.description, p."descriptionAr", p.price, p.stock, p.rating, p."reviewCount", p."imageUrl", p."categoryId", c.name AS "categoryName", c.slug AS "categorySlug", ${rankExpr} AS relevance ${base} ORDER BY ${orderBy} LIMIT ${limitParam} OFFSET ${offsetParam}`;
     const countSql = `SELECT COUNT(*)::int AS count ${base}`;
     return { sql, countSql, params };
   }
