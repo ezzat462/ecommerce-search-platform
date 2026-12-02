@@ -35,7 +35,11 @@ export interface Category {
 export interface Product {
   id: string;
   name: string;
+  // Arabic name/description — shown when the UI language is Arabic
+  // (null/empty falls back to the English name/description).
+  nameAr?: string | null;
   description: string;
+  descriptionAr?: string | null;
   // السعر ممكن ييجي رقم أو نص (Prisma Decimal) — بنحوّله بـ toNumber()
   price: number | string;
   stock: number;
@@ -103,6 +107,12 @@ export interface Order {
   userId: string;
   total: number | string;
   status: OrderStatus;
+  // Mock payment (TEST MODE): 'MOCK_CARD' = test card, 'COD' = cash on
+  // delivery. paymentStatus: 'PAID' (mock card) or 'PENDING' (COD).
+  // transactionId is the fake id from the mock payment (null for COD).
+  paymentMethod?: 'MOCK_CARD' | 'COD' | string;
+  paymentStatus?: 'PAID' | 'PENDING' | string;
+  transactionId?: string | null;
   items: OrderItem[];
   createdAt: string;
   // بيرجعها GET /orders/admin/all بس — بيانات المشتري
@@ -196,7 +206,9 @@ export const productsApi = {
   // POST /products — أدمن بس
   create: (body: {
     name: string;
+    nameAr?: string;
     description: string;
+    descriptionAr?: string;
     price: number;
     stock: number;
     categoryId: string;
@@ -237,8 +249,10 @@ export const cartApi = {
 };
 
 export const ordersApi = {
-  // POST /orders — بينشئ طلب من السلة (من غير body)
-  create: () => apiFetch<Order>('/orders', { method: 'POST', auth: true }),
+  // POST /orders — بينشئ طلب من السلة. body اختياري: { paymentMethod:
+  // 'MOCK_CARD' | 'COD', cardLast4? } — من غير body يبقى COD.
+  create: (body?: { paymentMethod?: 'MOCK_CARD' | 'COD'; cardLast4?: string }) =>
+    apiFetch<Order>('/orders', { method: 'POST', body, auth: true }),
   // GET /orders — طلباتي
   list: () => apiFetch<Order[]>('/orders', { auth: true }),
   // GET /orders/admin/all — كل الطلبات (أدمن بس)، اختياري: ?status=
