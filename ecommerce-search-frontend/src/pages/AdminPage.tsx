@@ -11,6 +11,7 @@ import {
 } from '../api';
 import { useAuth } from '../auth';
 import { useLanguage } from '../language';
+import { displayName } from '../productUtils';
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -177,7 +178,7 @@ export default function AdminPage() {
       {products.map((p) => (
         <div key={p.id} className="card row space-between" style={{ marginBottom: 8 }}>
           <span>
-            {p.name} — ${toNumber(p.price)} ({t('admin.stockLabel', { stock: p.stock })})
+            {displayName(p, lang)} — ${toNumber(p.price)} ({t('admin.stockLabel', { stock: p.stock })})
           </span>
           <button className="btn btn-danger" onClick={() => removeProduct(p.id)}>
             {t('common.delete')}
@@ -198,10 +199,19 @@ export default function AdminPage() {
             {o.user ? `${o.user.name} (${o.user.email})` : t('admin.customerFallback')} —{' '}
             {new Date(o.createdAt).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')}
           </p>
+          <p className="muted">
+            {t('orders.paymentMethod')}:{' '}
+            {o.paymentMethod ? t(`payment.${o.paymentMethod}`) : t('payment.COD')} —{' '}
+            {t('orders.paymentStatus')}:{' '}
+            {o.paymentStatus ? t(`paymentStatus.${o.paymentStatus}`) : '—'}
+            {o.transactionId ? (
+              <> — {t('orders.transactionId')}: {o.transactionId}</>
+            ) : null}
+          </p>
           <ul>
             {o.items.map((item) => (
               <li key={item.id}>
-                {item.product?.name ?? item.productId} × {item.quantity} —{' '}
+                {item.product ? displayName(item.product, lang) : item.productId} × {item.quantity} —{' '}
                 {t('orders.perUnit', { price: `$${toNumber(item.price)}` })}
               </li>
             ))}
