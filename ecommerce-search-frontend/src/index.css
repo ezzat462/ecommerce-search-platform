@@ -310,3 +310,195 @@ textarea {
 .category-card h3 {
   margin: 0 0 4px;
 }
+
+/* ---------- حالات التحميل (skeleton) ---------- */
+/* مستطيلات رمادية متحركة بنفس شكل المحتوى اللي جاي */
+.skeleton {
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s infinite;
+  border-radius: 8px;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-img {
+  width: 100%;
+  height: 150px;
+}
+
+.skeleton-hero-img {
+  width: 100%;
+  height: 220px;
+  margin: 12px 0;
+}
+
+.skeleton-line {
+  height: 16px;
+  margin: 8px 0;
+}
+
+.skeleton-line.short {
+  width: 40%;
+}
+
+.skeleton-line.medium {
+  width: 65%;
+}
+
+.skeleton-line.title {
+  height: 28px;
+  width: 55%;
+}
+
+.skeleton-row {
+  height: 56px;
+  margin-bottom: 10px;
+}
+
+/* ---------- عدّاد السلة في الهيدر ---------- */
+.cart-link {
+  position: relative;
+}
+
+.cart-badge {
+  display: inline-block;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 999px;
+  padding: 0 5px;
+  margin-inline-start: 4px;
+  vertical-align: middle;
+}
+
+/* ---------- صور المنتجات القابلة للكليك ---------- */
+.product-img-link {
+  display: block;
+  cursor: pointer;
+}
+
+.product-img-link img {
+  display: block;
+}
+
+/* ---------- صور مصغرة في السلة وملخص الطلب ---------- */
+.cart-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cart-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #e5e7eb;
+}
+
+/* ---------- spinner صغير (لصف واحد بيتعدّل) ---------- */
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #d1d5db;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- ملخص السلة / الطلب ---------- */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- بحث الرئيسية ---------- */
+.hero-search {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.hero-search input {
+  flex: 1;
+  max-width: 420px;
+}
+
+/* ---------- شارة الوضع التجريبي (صفحة الدفع) ---------- */
+.test-mode-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+/* ---------- خيارات الدفع ---------- */
+.payment-option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid #e5e7eb;
+  cursor: pointer;
+}
+
+.payment-option:last-child {
+  border-bottom: none;
+}
+
+/* ---------- اختيار الكمية في صفحة المنتج ---------- */
+.qty-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.qty-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* حقل عام (مستخدم في نماذج الدفع) */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
