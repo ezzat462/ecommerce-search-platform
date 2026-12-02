@@ -16,6 +16,7 @@ const en: Dict = {
   'app.title': 'Online Store — Powerful Search',
   'app.footer': 'A simple online store — NestJS + React.',
   'app.notFound': "This page doesn't exist.",
+  'app.backHome': 'Back to home',
   'lang.switchToEnglish': 'English',
   'lang.switchToArabic': 'عربي',
 
@@ -125,7 +126,14 @@ const en: Dict = {
   'checkout.expiry': 'Expiry (MM/YY)',
   'checkout.cvc': 'CVC',
   'checkout.cardName': 'Cardholder Name',
-  'checkout.payNow': 'Pay ${total} (Test)',
+  'checkout.payNow': 'Pay {total} (Test)',
+  'checkout.shipping': 'Shipping Details',
+  'checkout.address': 'Shipping address',
+  'checkout.addressPh': 'Street and number',
+  'checkout.city': 'City',
+  'checkout.phone': 'Phone',
+  'checkout.phoneInvalid': 'Enter a valid phone number (at least 8 digits)',
+  'checkout.addressRequired': 'Please enter your shipping address and city',
   'checkout.placeCodOrder': 'Place Order — Cash on Delivery',
   'checkout.processing': 'Processing payment...',
   'checkout.empty': 'Your cart is empty.',
@@ -199,6 +207,12 @@ const en: Dict = {
   'auth.registerLink': 'Create a new account',
   'auth.haveAccount': 'Already have an account?',
   'auth.loginLink': 'Log In',
+  'auth.forgot': 'Forgot your password?',
+  'auth.forgotTitle': 'Reset your password',
+  'auth.forgotDesc': 'Enter your account email.',
+  'auth.forgotSend': 'Continue',
+  'auth.forgotSent': 'Password reset by email is not enabled yet on this store. Please contact the store admin to reset your password.',
+  'auth.backToLogin': 'Back to log in',
 };
 
 const ar: Dict = {
@@ -206,6 +220,7 @@ const ar: Dict = {
   'app.title': 'متجر إلكتروني — بحث قوي',
   'app.footer': 'متجر إلكتروني بسيط — NestJS + React.',
   'app.notFound': 'الصفحة دي مش موجودة.',
+  'app.backHome': 'رجوع للرئيسية',
   'lang.switchToEnglish': 'English',
   'lang.switchToArabic': 'عربي',
 
@@ -315,7 +330,14 @@ const ar: Dict = {
   'checkout.expiry': 'تاريخ الانتهاء (MM/YY)',
   'checkout.cvc': 'CVC',
   'checkout.cardName': 'الاسم على البطاقة',
-  'checkout.payNow': 'ادفع ${total} (تجريبي)',
+  'checkout.payNow': 'ادفع {total} (تجريبي)',
+  'checkout.shipping': 'بيانات الشحن',
+  'checkout.address': 'عنوان الشحن',
+  'checkout.addressPh': 'الشارع ورقم المبنى',
+  'checkout.city': 'المدينة',
+  'checkout.phone': 'رقم الموبايل',
+  'checkout.phoneInvalid': 'دخّل رقم موبايل صحيح (8 أرقام على الأقل)',
+  'checkout.addressRequired': 'دخّل عنوان الشحن والمدينة',
   'checkout.placeCodOrder': 'تأكيد الطلب — الدفع عند الاستلام',
   'checkout.processing': 'جار معالجة الدفع...',
   'checkout.empty': 'السلة فاضية.',
@@ -389,6 +411,12 @@ const ar: Dict = {
   'auth.registerLink': 'سجّل حساب جديد',
   'auth.haveAccount': 'عندك حساب؟',
   'auth.loginLink': 'تسجيل الدخول',
+  'auth.forgot': 'نسيت كلمة السر؟',
+  'auth.forgotTitle': 'استرجاع كلمة السر',
+  'auth.forgotDesc': 'دخّل إيميل حسابك.',
+  'auth.forgotSend': 'كمّل',
+  'auth.forgotSent': 'استرجاع كلمة السر بالإيميل لسه مش مفعّل في المتجر. كلّم أدمن المتجر عشان يغيّرها لك.',
+  'auth.backToLogin': 'رجوع لتسجيل الدخول',
 };
 
 export const dictionaries: Record<Lang, Dict> = { en, ar };

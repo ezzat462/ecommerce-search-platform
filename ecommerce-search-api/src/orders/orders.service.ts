@@ -70,6 +70,9 @@ export class OrdersService {
           paymentMethod,
           paymentStatus,
           transactionId,
+          shippingAddress: dto.shippingAddress?.trim() || null,
+          shippingCity: dto.shippingCity?.trim() || null,
+          shippingPhone: dto.shippingPhone?.trim() || null,
           items: {
             create: cartItems.map((item) => ({
               productId: item.productId,

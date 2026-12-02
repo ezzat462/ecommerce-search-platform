@@ -101,6 +101,10 @@ model Order {
   paymentMethod String  @default("COD")
   paymentStatus String  @default("PENDING")
   transactionId String?
+  // Shipping details (nullable: orders created before this column existed).
+  shippingAddress String?
+  shippingCity    String?
+  shippingPhone   String?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
   items     OrderItem[]

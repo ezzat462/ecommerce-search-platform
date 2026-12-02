@@ -113,6 +113,9 @@ export interface Order {
   paymentMethod?: 'MOCK_CARD' | 'COD' | string;
   paymentStatus?: 'PAID' | 'PENDING' | string;
   transactionId?: string | null;
+  shippingAddress?: string | null;
+  shippingCity?: string | null;
+  shippingPhone?: string | null;
   items: OrderItem[];
   createdAt: string;
   // بيرجعها GET /orders/admin/all بس — بيانات المشتري
@@ -255,7 +258,12 @@ export const cartApi = {
 export const ordersApi = {
   // POST /orders — بينشئ طلب من السلة. body اختياري: { paymentMethod:
   // 'MOCK_CARD' | 'COD', cardLast4? } — من غير body يبقى COD.
-  create: (body?: { paymentMethod?: 'MOCK_CARD' | 'COD'; cardLast4?: string }) =>
+  create: (body?: {
+    paymentMethod?: 'MOCK_CARD' | 'COD'; cardLast4?: string;
+    shippingAddress?: string;
+    shippingCity?: string;
+    shippingPhone?: string;
+  }) =>
     apiFetch<Order>('/orders', { method: 'POST', body, auth: true }),
   // GET /orders — طلباتي
   list: () => apiFetch<Order[]>('/orders', { auth: true }),
