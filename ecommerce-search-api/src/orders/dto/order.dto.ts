@@ -1,4 +1,4 @@
-import { IsEnum, IsIn, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsIn, IsOptional, IsString, Matches } from 'class-validator';
 import { OrderStatus } from '@prisma/client';
 
 export type PaymentMethod = 'MOCK_CARD' | 'COD';
@@ -15,6 +15,7 @@ export class CreateOrderDto {
   // number is never sent to or stored by the server.
   @IsOptional()
   @IsString()
+  @Matches(/^\d{4}$/)
   cardLast4?: string;
 }
 
