@@ -1,6 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { OrderStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateOrderDto } from './dto/order.dto';
+import { MockPaymentService } from './mock-payment.service';
 
 /**
  * Orders — the transaction module.
@@ -9,12 +11,21 @@ import { PrismaService } from '../prisma/prisma.service';
  * nothing is created and no stock is decremented. That is why the whole
  * flow runs inside one prisma.$transaction callback. Study note: a
  * transaction is the difference between "usually correct" and "correct".
+ *
+ * Payment (TEST MODE): the order is created with paymentMethod +
+ * paymentStatus. MOCK_CARD simulates a card charge first and creates a
+ * PAID order with a fake transaction id; COD creates a PENDING order
+ * (pay on delivery). No real gateway, no real money.
  */
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mockPayment: MockPaymentService,
+  ) {}
 
-  async createOrder(userId: string) {
+  async createOrder(userId: string, dto: CreateOrderDto = { paymentMethod: 'COD' }) {
+    const paymentMethod = dto.paymentMethod ?? 'COD';
     return this.prisma.$transaction(async (tx) => {
       const cartItems = await tx.cartItem.findMany({
         where: { userId },
@@ -38,11 +49,27 @@ export class OrdersService {
         0,
       );
 
-      // 2. Create the order + its items (price is snapshotted per item).
+      // 2. Mock payment (TEST MODE): simulate the charge before the
+      // order is created, so a failed charge creates no order.
+      let paymentStatus = 'PENDING';
+      let transactionId: string | null = null;
+      let status: OrderStatus = OrderStatus.PENDING;
+      if (paymentMethod === 'MOCK_CARD') {
+        const charge = await this.mockPayment.chargeMockCard(total);
+        transactionId = charge.transactionId;
+        paymentStatus = 'PAID';
+        status = OrderStatus.PAID;
+      }
+
+      // 3. Create the order + its items (price is snapshotted per item).
       const order = await tx.order.create({
         data: {
           userId,
           total,
+          status,
+          paymentMethod,
+          paymentStatus,
+          transactionId,
           items: {
             create: cartItems.map((item) => ({
               productId: item.productId,
@@ -54,7 +81,7 @@ export class OrdersService {
         include: { items: true },
       });
 
-      // 3. Decrement stock, then clear the cart — same transaction.
+      // 4. Decrement stock, then clear the cart — same transaction.
       for (const item of cartItems) {
         await tx.product.update({
           where: { id: item.productId },
