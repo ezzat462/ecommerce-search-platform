@@ -2,6 +2,8 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { ALLOWED_ORIGINS } from './common/allowed-origins';
+import { CsrfGuard } from './common/guards/csrf.guard';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,16 +20,21 @@ async function bootstrap() {
   );
   // CORS allow-list: only the store frontend (the production domain
   // and the older deployment URL still linked from the CV/portfolio)
-  // plus local dev. The API uses Bearer tokens, so no credentials
-  // are needed. Vercel preview deployments are not on the list.
+  // plus local dev. credentials: true is REQUIRED for the HttpOnly
+  // auth cookie: the frontend (Vercel) and the API (Railway) are on
+  // different domains, so the browser only sends the cookie when the
+  // server answers with Access-Control-Allow-Credentials. Vercel
+  // preview deployments are not on the list.
   app.enableCors({
-    origin: [
-      'https://ecommerce-search-platform.vercel.app',
-      'https://ecommerce-search-platform-cvvizzxuq-ezzat462.vercel.app',
-      'http://localhost:5173',
-      'http://localhost:3000',
-    ],
+    origin: ALLOWED_ORIGINS,
+    credentials: true,
   });
+
+  // CSRF guard: state-changing requests from a browser Origin that is
+  // not on the allow-list are rejected (a cookie rides along
+  // automatically, so Origin is the defence). Requests without an
+  // Origin header (curl, tests, server-to-server) are allowed.
+  app.useGlobalGuards(new CsrfGuard());
 
   // Swagger docs are a dev tool — never serve them in production.
   if (process.env.NODE_ENV !== 'production') {
