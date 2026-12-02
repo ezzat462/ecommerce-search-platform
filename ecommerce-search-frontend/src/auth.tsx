@@ -1,15 +1,20 @@
 // ============================================================
 // auth.tsx — إدارة تسجيل الدخول في كل التطبيق
-// الفكرة: التوكن (JWT) بيتخزّن في localStorage عشان يفضل موجود
-// حتى لو المستخدم قفل المتصفح وفتحه تاني. كل طلب محمي بيقرا
-// التوكن من هنا ويحطه في Header عن طريق apiFetch.
-// ملحوظة أمان للمذاكرة: localStorage بسيط ومناسب لمشروع تعليمي،
-// لكن في مشروع حقيقي يفضّل httpOnly cookie.
+// الفكرة: التوكن (JWT) بيعيش في HttpOnly cookie (اسمها shop_token)
+// السيرفر بيحطها في الرد بتاع login/register، والمتصفح بيبعتها
+// لوحده مع كل طلب (credentials: 'include' في api.ts). جافاسكريبت
+// الصفحة مش بتقدر تقرا الكوكي ولا تكتبها — ده الفرق عن localStorage
+// اللي كان أي كود يقدر يسرق منه التوكن.
+// أول ما التطبيق يفتح بننادي GET /auth/me عشان نعرف مين المسجّل
+// دلوقتي من الكوكي؛ لو رد 401 يبقى مفيش حد مسجّل.
+// سلة الضيف (guestCart.ts) بتفضل في localStorage زي ما هي — دي مش
+// بيانات دخول، فمفيش داعي نغيّرها.
 // ============================================================
 
 import {
   createContext,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from 'react';
@@ -18,63 +23,64 @@ import { mergeGuestCartIntoServer } from './guestCart';
 
 interface AuthState {
   user: User | null;
-  token: string | null;
-  // تسجيل دخول: بيبعت للـ API وبيحفظ التوكن والمستخدم
+  // true لحد ما نعرف من /auth/me مين المسجّل — عشان الهيدر ميعرضش
+  // أزرار الدخول لحظة وبعدين يقلبها لاسم المستخدم.
+  loading: boolean;
+  // تسجيل دخول: بيبعت للـ API والسيرفر بيحط الكوكي
   login: (email: string, password: string) => Promise<void>;
   // تسجيل حساب جديد
   register: (name: string, email: string, password: string) => Promise<void>;
-  // تسجيل خروج: بيمسح التوكن من localStorage
-  logout: () => void;
+  // تسجيل خروج: بينادي السيرفر يمسح الكوكي وبيمسح المستخدم من الحالة
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
-// بنقرا المستخدم المحفوظ من localStorage أول ما التطبيق يفتح
-function loadUser(): User | null {
-  try {
-    const raw = localStorage.getItem('shop_user');
-    return raw ? (JSON.parse(raw) as User) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(loadUser);
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem('shop_token'),
-  );
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  function saveSession(user: User, token: string) {
-    localStorage.setItem('shop_token', token);
-    localStorage.setItem('shop_user', JSON.stringify(user));
-    setToken(token);
-    setUser(user);
-  }
+  // استعادة الجلسة أول ما التطبيق يفتح + تنظيف بقايا النسخة القديمة
+  // (التوكن والمستخدم اللي كانوا في localStorage — مبقوش مستخدمين).
+  useEffect(() => {
+    try {
+      localStorage.removeItem('shop_token');
+      localStorage.removeItem('shop_user');
+    } catch {
+      // لو localStorage مش متاح نكمّل عادي
+    }
+    authApi
+      .me()
+      .then((me) => setUser(me))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
+  }, []);
 
   async function login(email: string, password: string) {
     const res = await authApi.login({ email, password });
-    saveSession(res.user, res.accessToken);
+    setUser(res.user);
     // لو الضيف كان حاطط حاجة في السلة قبل الدخول، بننقلها لسلته.
     void mergeGuestCartIntoServer();
   }
 
   async function register(name: string, email: string, password: string) {
     const res = await authApi.register({ name, email, password });
-    saveSession(res.user, res.accessToken);
+    setUser(res.user);
     // لو الضيف كان حاطط حاجة في السلة قبل التسجيل، بننقلها لسلته.
     void mergeGuestCartIntoServer();
   }
 
-  function logout() {
-    localStorage.removeItem('shop_token');
-    localStorage.removeItem('shop_user');
-    setToken(null);
+  async function logout() {
+    try {
+      await authApi.logout();
+    } catch {
+      // لو النداء فشل (الكوكي منتهية مثلا) بنمسح الحالة المحلية برضه
+    }
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
