@@ -150,7 +150,7 @@ export default function CartPage() {
         </p>
       ) : (
         <>
-          <table className="table">
+          <table className="table cart-table">
             <thead>
               <tr>
                 <th>{t('cart.colProduct')}</th>
@@ -220,6 +220,69 @@ export default function CartPage() {
               ))}
             </tbody>
           </table>
+
+          {/* بطاقات السلة للموبايل — نفس الصفوف ونفس الأزرار، بس مكدّسة
+              فوق بعض عشان زرار الحذف يبقى باين من غير تمرير بالعرض.
+              بتظهر على الشاشات الصغيرة بس (CSS)، والجدول بيختفي. */}
+          <div className="cart-cards">
+            {rows.map((row) => (
+              <article key={row.productId} className="card cart-card-item">
+                <div className="cart-card-top">
+                  {row.product.imageUrl && (
+                    <Link
+                      to={`/products/${row.productId}`}
+                      className="product-img-link"
+                    >
+                      <img
+                        className="cart-thumb"
+                        src={row.product.imageUrl}
+                        alt={displayName(row.product, lang)}
+                      />
+                    </Link>
+                  )}
+                  <div className="cart-card-info">
+                    <Link to={`/products/${row.productId}`}>
+                      {displayName(row.product, lang)}
+                    </Link>
+                    <span className="muted">
+                      ${toNumber(row.product.price)}
+                    </span>
+                  </div>
+                </div>
+                <div className="cart-card-bottom">
+                  <span className="cart-card-qty">
+                    <button
+                      className="qty-btn"
+                      disabled={busyRow === row.productId}
+                      onClick={() => changeQty(row.productId, row.quantity - 1)}
+                    >
+                      −
+                    </button>
+                    {busyRow === row.productId ? (
+                      <span className="spinner" aria-label="loading" />
+                    ) : (
+                      row.quantity
+                    )}
+                    <button
+                      className="qty-btn"
+                      disabled={busyRow === row.productId}
+                      onClick={() => changeQty(row.productId, row.quantity + 1)}
+                    >
+                      +
+                    </button>
+                  </span>
+                  <span>${toNumber(row.product.price) * row.quantity}</span>
+                  <button
+                    className="btn btn-danger"
+                    disabled={busyRow === row.productId}
+                    onClick={() => removeItem(row.productId)}
+                  >
+                    {t('common.delete')}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
 
           <div className="summary card" style={{ marginTop: 16 }}>
             <div className="row space-between">
