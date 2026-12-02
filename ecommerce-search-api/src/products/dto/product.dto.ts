@@ -5,8 +5,16 @@ export class CreateProductDto {
   @IsString()
   name!: string;
 
+  @IsOptional()
+  @IsString()
+  nameAr?: string;
+
   @IsString()
   description!: string;
+
+  @IsOptional()
+  @IsString()
+  descriptionAr?: string;
 
   @IsNumber()
   @Min(0)
@@ -32,7 +40,15 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsString()
+  nameAr?: string;
+
+  @IsOptional()
+  @IsString()
   description?: string;
+
+  @IsOptional()
+  @IsString()
+  descriptionAr?: string;
 
   @IsOptional()
   @IsNumber()
