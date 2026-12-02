@@ -19,7 +19,7 @@ import OrdersPage from './pages/OrdersPage';
 import AdminPage from './pages/AdminPage';
 
 export default function App() {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const { lang, toggleLang, t } = useLanguage();
 
   // عدّاد السلة في الهيدر — ظاهر للكل (ضيف أو مسجّل). للضيف بنعدّ من
@@ -68,7 +68,7 @@ export default function App() {
           <button className="btn btn-ghost" onClick={toggleLang}>
             {lang === 'ar' ? t('lang.switchToEnglish') : t('lang.switchToArabic')}
           </button>
-          {user ? (
+          {loading ? null : user ? (
             <>
               <span>
                 {t('nav.hello', { name: user.name })}{' '}
