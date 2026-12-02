@@ -19,8 +19,11 @@ export class AuthService {
     if (existing) throw new ConflictException('Email already registered');
 
     const password = await bcrypt.hash(dto.password, 10);
+    // Role is NEVER taken from the request: every self-registration is
+    // a CUSTOMER. (An earlier version read dto.role, so anyone could
+    // register as ADMIN.) Admins are created by the seed script only.
     const user = await this.prisma.user.create({
-      data: { email: dto.email, password, name: dto.name, role: dto.role ?? 'CUSTOMER' },
+      data: { email: dto.email, password, name: dto.name, role: 'CUSTOMER' },
       select: { id: true, email: true, name: true, role: true, createdAt: true },
     });
     return { user, accessToken: this.sign(user) };
