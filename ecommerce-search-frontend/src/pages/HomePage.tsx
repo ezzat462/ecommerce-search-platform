@@ -1,8 +1,12 @@
 // الصفحة الرئيسية — البحث القوي + قائمة المنتجات
 // كل الفلاتر دي بتتبعت للـ API في GET /products/search
 // والترتيب والبحث بيحصلوا على السيرفر (PostgreSQL)، مش في المتصفح.
+// الفلاتر ممكن تيجي من الـ URL (?q=...&category=...) — زي لما حد
+// يدوس على قسم في الرئيسية أو يبحث من صندوق البحث اللي هناك.
+// الضيف (من غير تسجيل دخول) بيضيف للسلة عادي — سلة الضيف بتتحفظ
+// في localStorage وبتتنقل لحسابه أول ما يسجّل دخول.
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   cartApi,
   productsApi,
@@ -13,6 +17,16 @@ import {
 } from '../api';
 import { useAuth } from '../auth';
 import { useLanguage } from '../language';
+import {
+  addGuestItem,
+  SERVER_CART_CHANGED_EVENT,
+} from '../guestCart';
+import {
+  categoryLabel,
+  displayDescription,
+  displayName,
+} from '../productUtils';
+import { ProductGridSkeleton } from '../components/Skeleton';
 
 const SORT_VALUES: Array<SearchParams['sort']> = [
   'relevance',
@@ -22,14 +36,30 @@ const SORT_VALUES: Array<SearchParams['sort']> = [
   'newest',
 ];
 
+interface Filters {
+  q: string;
+  category: string;
+  minPrice: string;
+  maxPrice: string;
+  sort: SearchParams['sort'];
+}
+
+const EMPTY_FILTERS: Filters = {
+  q: '',
+  category: '',
+  minPrice: '',
+  maxPrice: '',
+  sort: 'relevance',
+};
+
 export default function HomePage() {
   const { user } = useAuth();
-  const { t } = useLanguage();
-  const navigate = useNavigate();
+  const { lang, t } = useLanguage();
+  const [searchParams] = useSearchParams();
 
-  // قيم الفلاتر اللي المستخدم كتبها
-  const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
+  // قيم الفلاتر اللي المستخدم كتبها — بتبدأ من الـ URL لو فيه
+  const [q, setQ] = useState(searchParams.get('q') ?? '');
+  const [category, setCategory] = useState(searchParams.get('category') ?? '');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [sort, setSort] = useState<SearchParams['sort']>('relevance');
@@ -51,16 +81,19 @@ export default function HomePage() {
   }, []);
 
   // دالة البحث — بتنده الـ API كل ما الفلاتر أو الصفحة تتغير
-  async function runSearch(p: number) {
+  async function runSearch(
+    p: number,
+    f: Filters = { q, category, minPrice, maxPrice, sort },
+  ) {
     setLoading(true);
     setError('');
     try {
       const res = await productsApi.search({
-        q: q.trim() || undefined,
-        category: category || undefined,
-        minPrice: minPrice ? Number(minPrice) : undefined,
-        maxPrice: maxPrice ? Number(maxPrice) : undefined,
-        sort,
+        q: f.q.trim() || undefined,
+        category: f.category || undefined,
+        minPrice: f.minPrice ? Number(f.minPrice) : undefined,
+        maxPrice: f.maxPrice ? Number(f.maxPrice) : undefined,
+        sort: f.sort,
         page: p,
         limit: 12,
       });
@@ -87,14 +120,32 @@ export default function HomePage() {
     runSearch(1);
   }
 
+  // مسح كل الفلاتر والرجوع لقايمة المنتجات كلها
+  function clearFilters() {
+    setQ('');
+    setCategory('');
+    setMinPrice('');
+    setMaxPrice('');
+    setSort('relevance');
+    runSearch(1, EMPTY_FILTERS);
+  }
+
+  const filtersActive =
+    q.trim() !== '' || category !== '' || minPrice !== '' || maxPrice !== '';
+
   async function addToCart(product: Product) {
+    const name = displayName(product, lang);
+    // الضيف بيضيف لسلة الضيف (localStorage) — من غير تحويل للدخول.
     if (!user) {
-      navigate('/login');
+      addGuestItem(product.id, 1);
+      setAddedMsg(t('shop.added', { name }));
+      setTimeout(() => setAddedMsg(''), 2500);
       return;
     }
     try {
       await cartApi.add(product.id, 1);
-      setAddedMsg(t('shop.added', { name: product.name }));
+      window.dispatchEvent(new Event(SERVER_CART_CHANGED_EVENT));
+      setAddedMsg(t('shop.added', { name }));
       setTimeout(() => setAddedMsg(''), 2500);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('shop.addError'));
@@ -120,7 +171,7 @@ export default function HomePage() {
             <option value="">{t('shop.allCategories')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.slug}>
-                {c.name}
+                {categoryLabel(c.slug, c.name, lang)}
               </option>
             ))}
           </select>
@@ -161,49 +212,72 @@ export default function HomePage() {
         <button className="btn btn-primary" type="submit" disabled={loading}>
           {loading ? t('shop.searching') : t('shop.search')}
         </button>
+        {filtersActive && (
+          <button className="btn" type="button" onClick={clearFilters}>
+            {t('shop.clearFilters')}
+          </button>
+        )}
       </form>
 
       {error && <div className="error">{error}</div>}
       {addedMsg && <div className="success">{addedMsg}</div>}
 
       <p className="muted">
-        {t('shop.results', { total, tookMs })}
+        {total === 1
+          ? t('shop.resultsOne', { tookMs })
+          : t('shop.results', { total, tookMs })}
       </p>
 
-      {items.length === 0 && !loading && (
-        <p>{t('shop.noResults')}</p>
-      )}
+      {loading && items.length === 0 ? (
+        <ProductGridSkeleton count={6} />
+      ) : (
+        <>
+          {items.length === 0 && !loading && <p>{t('shop.noResults')}</p>}
 
-      <div className="grid">
-        {items.map((p) => (
-          <article key={p.id} className="card product-card">
-            {p.imageUrl && <img src={p.imageUrl} alt={p.name} />}
-            <span className="badge">{p.categoryName ?? '—'}</span>
-            <h3>
-              <Link to={`/products/${p.id}`}>{p.name}</Link>
-            </h3>
-            <p className="muted">{p.description.slice(0, 80)}…</p>
-            <div className="row space-between">
-              <span className="price">${toNumber(p.price)}</span>
-              <span>⭐ {p.rating} ({p.reviewCount})</span>
-            </div>
-            <div className="row space-between">
-              {p.stock > 0 ? (
-                <span>{t('common.inStock', { stock: p.stock })}</span>
-              ) : (
-                <span className="stock-out">{t('common.outOfStock')}</span>
-              )}
-              <button
-                className="btn btn-primary"
-                onClick={() => addToCart(p)}
-                disabled={p.stock <= 0}
-              >
-                {t('common.addToCart')}
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
+          <div className="grid">
+            {items.map((p) => (
+              <article key={p.id} className="card product-card">
+                {p.imageUrl && (
+                  <Link to={`/products/${p.id}`} className="product-img-link">
+                    <img src={p.imageUrl} alt={displayName(p, lang)} />
+                  </Link>
+                )}
+                <span className="badge">
+                  {categoryLabel(p.categorySlug, p.categoryName, lang)}
+                </span>
+                <h3>
+                  <Link to={`/products/${p.id}`}>{displayName(p, lang)}</Link>
+                </h3>
+                <p className="muted">
+                  {displayDescription(p, lang).slice(0, 80)}…
+                </p>
+                <div className="row space-between">
+                  <span className="price">${toNumber(p.price)}</span>
+                  {p.reviewCount > 0 ? (
+                    <span>⭐ {p.rating} ({p.reviewCount})</span>
+                  ) : (
+                    <span className="muted">{t('product.noReviews')}</span>
+                  )}
+                </div>
+                <div className="row space-between">
+                  {p.stock > 0 ? (
+                    <span>{t('common.inStock', { stock: p.stock })}</span>
+                  ) : (
+                    <span className="stock-out">{t('common.outOfStock')}</span>
+                  )}
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => addToCart(p)}
+                    disabled={p.stock <= 0}
+                  >
+                    {t('common.addToCart')}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
 
       {pages > 1 && (
         <div className="pagination">
