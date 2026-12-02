@@ -1,24 +1,76 @@
-// صفحة السلة — كل حاجة هنا بتتكلم مع الـ API، مش state محلي بس:
-// GET /cart للعرض، PATCH /cart/items/:id لتغيير الكمية،
-// DELETE /cart/items/:id للحذف، POST /orders لإتمام الطلب.
+// صفحة السلة — بتشتغل للمسجّل وللضيف:
+// - المسجّل: GET /cart للعرض، PATCH /cart/items/:id لتغيير الكمية،
+//   DELETE /cart/items/:id للحذف.
+// - الضيف: السلة من localStorage (guestCart.ts) وبيانات المنتجات من
+//   GET /products/:id — من غير ما يتسجّل. أول ما يسجّل دخول، السلة
+//   بتتنقل لحسابه أوتوماتيك (auth.tsx).
+// زرار "إتمام الشراء" بيودّي لصفحة /checkout — الطلب نفسه بيتعمل هناك.
+// تغيير الكمية بيقفل الصف ده بس (spinner صغير)، مش زرار الطلب.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cartApi, ordersApi, toNumber, type CartResponse } from '../api';
+import {
+  cartApi,
+  productsApi,
+  toNumber,
+  type Product,
+} from '../api';
 import { useAuth } from '../auth';
 import { useLanguage } from '../language';
+import {
+  getGuestCart,
+  removeGuestItem,
+  updateGuestQty,
+  SERVER_CART_CHANGED_EVENT,
+} from '../guestCart';
+import { displayName } from '../productUtils';
+import { RowsSkeleton } from '../components/Skeleton';
+
+interface CartRow {
+  productId: string;
+  quantity: number;
+  product: Product;
+}
 
 export default function CartPage() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const navigate = useNavigate();
-  const [cart, setCart] = useState<CartResponse | null>(null);
+  const [rows, setRows] = useState<CartRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  // الصف اللي بيتعدّل حاليا — أزراره بس اللي بتتقفل، مش الصفحة كلها.
+  const [busyRow, setBusyRow] = useState<string | null>(null);
 
   async function load() {
+    setLoading(true);
+    setError('');
     try {
-      setCart(await cartApi.get());
+      if (user) {
+        const cart = await cartApi.get();
+        setRows(
+          cart.items.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+            product: item.product,
+          })),
+        );
+      } else {
+        const guestItems = getGuestCart();
+        const products = await Promise.all(
+          guestItems.map((it) =>
+            productsApi.getById(it.productId).catch(() => null),
+          ),
+        );
+        setRows(
+          guestItems
+            .map((it, i) => ({
+              productId: it.productId,
+              quantity: it.quantity,
+              product: products[i],
+            }))
+            .filter((r): r is CartRow => r.product !== null),
+        );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('cart.loadError'));
     } finally {
@@ -27,68 +79,74 @@ export default function CartPage() {
   }
 
   useEffect(() => {
-    if (!user) {
-      navigate('/login');
-      return;
-    }
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   async function changeQty(productId: string, qty: number) {
     if (qty < 1) return;
-    setBusy(true);
+    setBusyRow(productId);
     try {
-      await cartApi.update(productId, qty);
-      await load();
+      if (user) {
+        await cartApi.update(productId, qty);
+        window.dispatchEvent(new Event(SERVER_CART_CHANGED_EVENT));
+        await load();
+      } else {
+        updateGuestQty(productId, qty);
+        setRows((prev) =>
+          prev.map((r) => (r.productId === productId ? { ...r, quantity: qty } : r)),
+        );
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('cart.qtyError'));
     } finally {
-      setBusy(false);
+      setBusyRow(null);
     }
   }
 
   async function removeItem(productId: string) {
-    setBusy(true);
+    setBusyRow(productId);
     try {
-      await cartApi.remove(productId);
-      await load();
+      if (user) {
+        await cartApi.remove(productId);
+        window.dispatchEvent(new Event(SERVER_CART_CHANGED_EVENT));
+        await load();
+      } else {
+        removeGuestItem(productId);
+        setRows((prev) => prev.filter((r) => r.productId !== productId));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('cart.removeError'));
     } finally {
-      setBusy(false);
+      setBusyRow(null);
     }
   }
 
-  // إتمام الطلب: POST /orders — السيرفر بيحوّل السلة لطلب في transaction
-  // واحدة، وبيخصم المخزون، وبعدين بيفضّي السلة.
-  async function checkout() {
-    setBusy(true);
-    setError('');
-    try {
-      const order = await ordersApi.create();
-      navigate('/orders', { state: { newOrderId: order.id } });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('cart.checkoutError'));
-    } finally {
-      setBusy(false);
-    }
+  if (loading) {
+    return (
+      <div>
+        <h1>{t('cart.title')}</h1>
+        <RowsSkeleton rows={3} />
+      </div>
+    );
   }
 
-  if (!user) return null;
-  if (loading) return <p>{t('common.loading')}</p>;
-
-  const items = cart?.items ?? [];
-  const total = toNumber(cart?.total);
+  const subtotal = rows.reduce(
+    (sum, r) => sum + toNumber(r.product.price) * r.quantity,
+    0,
+  );
 
   return (
     <div>
       <h1>{t('cart.title')}</h1>
       {error && <div className="error">{error}</div>}
+      {!user && rows.length > 0 && (
+        <p className="muted">{t('cart.guestNote')}</p>
+      )}
 
-      {items.length === 0 ? (
+      {rows.length === 0 ? (
         <p>
-          {t('cart.empty')} <Link to="/">{t('cart.goShopping')}</Link>
+          {t('cart.empty')} <Link to="/shop">{t('cart.goShopping')}</Link>
         </p>
       ) : (
         <>
@@ -103,39 +161,57 @@ export default function CartPage() {
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
-                <tr key={item.id}>
+              {rows.map((row) => (
+                <tr key={row.productId}>
                   <td>
-                    <Link to={`/products/${item.productId}`}>
-                      {item.product.name}
-                    </Link>
+                    <span className="cart-item">
+                      {row.product.imageUrl && (
+                        <Link
+                          to={`/products/${row.productId}`}
+                          className="product-img-link"
+                        >
+                          <img
+                            className="cart-thumb"
+                            src={row.product.imageUrl}
+                            alt={displayName(row.product, lang)}
+                          />
+                        </Link>
+                      )}
+                      <Link to={`/products/${row.productId}`}>
+                        {displayName(row.product, lang)}
+                      </Link>
+                    </span>
                   </td>
-                  <td>${toNumber(item.product.price)}</td>
+                  <td>${toNumber(row.product.price)}</td>
                   <td>
                     <button
                       className="qty-btn"
-                      disabled={busy}
-                      onClick={() => changeQty(item.productId, item.quantity - 1)}
+                      disabled={busyRow === row.productId}
+                      onClick={() => changeQty(row.productId, row.quantity - 1)}
                     >
                       −
                     </button>{' '}
-                    {item.quantity}{' '}
+                    {busyRow === row.productId ? (
+                      <span className="spinner" aria-label="loading" />
+                    ) : (
+                      row.quantity
+                    )}{' '}
                     <button
                       className="qty-btn"
-                      disabled={busy}
-                      onClick={() => changeQty(item.productId, item.quantity + 1)}
+                      disabled={busyRow === row.productId}
+                      onClick={() => changeQty(row.productId, row.quantity + 1)}
                     >
                       +
                     </button>
                   </td>
                   <td>
-                    ${toNumber(item.product.price) * item.quantity}
+                    ${toNumber(row.product.price) * row.quantity}
                   </td>
                   <td>
                     <button
                       className="btn btn-danger"
-                      disabled={busy}
-                      onClick={() => removeItem(item.productId)}
+                      disabled={busyRow === row.productId}
+                      onClick={() => removeItem(row.productId)}
                     >
                       {t('common.delete')}
                     </button>
@@ -145,15 +221,28 @@ export default function CartPage() {
             </tbody>
           </table>
 
-          <div className="row space-between" style={{ marginTop: 16 }}>
-            <h2>{t('cart.total', { total })}</h2>
-            <button
-              className="btn btn-primary"
-              onClick={checkout}
-              disabled={busy}
-            >
-              {busy ? t('cart.checkingOut') : t('cart.checkout')}
-            </button>
+          <div className="summary card" style={{ marginTop: 16 }}>
+            <div className="row space-between">
+              <span>{t('cart.subtotal')}</span>
+              <span>${subtotal.toFixed(2)}</span>
+            </div>
+            <div className="row space-between">
+              <span>{t('cart.shipping')}</span>
+              <span>{t('cart.shippingFree')}</span>
+            </div>
+            <div className="row space-between">
+              <span>{t('cart.tax')}</span>
+              <span>$0.00</span>
+            </div>
+            <div className="row space-between">
+              <h2 style={{ margin: 0 }}>{t('cart.total', { total: subtotal.toFixed(2) })}</h2>
+              <button
+                className="btn btn-primary"
+                onClick={() => navigate('/checkout')}
+              >
+                {t('cart.proceedToCheckout')}
+              </button>
+            </div>
           </div>
         </>
       )}
