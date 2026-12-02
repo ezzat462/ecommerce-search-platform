@@ -121,11 +121,13 @@ export interface Order {
 
 // ---------- دالة الاتصال بالـ API ----------
 
-// التوكن بيتخزّن في localStorage (ملف auth.tsx هو اللي بيديره).
-export function getToken(): string | null {
-  return localStorage.getItem('shop_token');
-}
-
+// المصادقة دلوقتي عن طريق HttpOnly cookie (اسمها shop_token) السيرفر
+// بيحطها في الرد بتاع login/register، والمتصفح بيبعتها لوحده مع كل
+// طلب — عشان كده مفيش هنا لا قراية توكن من localStorage ولا
+// Authorization header. credentials: 'include' ضرورية عشان الكوكي
+// تتبعت للـ API وهو على دومين تاني (Railway) غير الفرونت (Vercel).
+// خيار auth: true بقى مجرد علامة إن الطلب محتاج تسجيل دخول (للقراءة
+// بس) — الكوكي بتتبعت في كل الحالات.
 export async function apiFetch<T>(
   path: string,
   options: { method?: string; body?: unknown; auth?: boolean } = {},
@@ -133,15 +135,11 @@ export async function apiFetch<T>(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
-  // لو الطلب محتاج تسجيل دخول، نحط التوكن في Authorization: Bearer <token>
-  if (options.auth) {
-    const token = getToken();
-    if (token) headers['Authorization'] = `Bearer ${token}`;
-  }
 
   const res = await fetch(`${API_URL}${path}`, {
     method: options.method ?? 'GET',
     headers,
+    credentials: 'include',
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
 
@@ -168,11 +166,17 @@ export async function apiFetch<T>(
 
 export const authApi = {
   // POST /auth/register — { email, password, name } -> { user, accessToken }
+  // السيرفر بيحط التوكن في HttpOnly cookie؛ accessToken اللي في الرد
+  // مش بيتخزّن (متساب للتوافق مع نسخ قديمة بس).
   register: (body: { email: string; password: string; name: string }) =>
     apiFetch<AuthResponse>('/auth/register', { method: 'POST', body }),
   // POST /auth/login — { email, password } -> { user, accessToken }
   login: (body: { email: string; password: string }) =>
     apiFetch<AuthResponse>('/auth/login', { method: 'POST', body }),
+  // GET /auth/me — المستخدم الحالي من الكوكي (لاستعادة الجلسة)
+  me: () => apiFetch<User>('/auth/me', { auth: true }),
+  // POST /auth/logout — بيمسح الكوكي من السيرفر
+  logout: () => apiFetch<{ ok: boolean }>('/auth/logout', { method: 'POST', auth: true }),
 };
 
 export interface SearchParams {
