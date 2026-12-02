@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from 'react';
 import { authApi, type User } from './api';
+import { mergeGuestCartIntoServer } from './guestCart';
 
 interface AuthState {
   user: User | null;
@@ -54,11 +55,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function login(email: string, password: string) {
     const res = await authApi.login({ email, password });
     saveSession(res.user, res.accessToken);
+    // لو الضيف كان حاطط حاجة في السلة قبل الدخول، بننقلها لسلته.
+    void mergeGuestCartIntoServer();
   }
 
   async function register(name: string, email: string, password: string) {
     const res = await authApi.register({ name, email, password });
     saveSession(res.user, res.accessToken);
+    // لو الضيف كان حاطط حاجة في السلة قبل التسجيل، بننقلها لسلته.
+    void mergeGuestCartIntoServer();
   }
 
   function logout() {
