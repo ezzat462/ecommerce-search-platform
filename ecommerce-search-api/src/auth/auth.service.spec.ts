@@ -66,6 +66,27 @@ describe('AuthService (mocked Prisma + JWT)', () => {
     );
   });
 
+  it('me returns the current user (id, email, name, role)', async () => {
+    const { service } = makeService({
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'A',
+      role: 'CUSTOMER',
+    });
+    const result = await service.me('u1');
+    expect(result).toEqual({
+      id: 'u1',
+      email: 'a@b.com',
+      name: 'A',
+      role: 'CUSTOMER',
+    });
+  });
+
+  it('me throws when the user no longer exists', async () => {
+    const { service } = makeService(null);
+    await expect(service.me('gone')).rejects.toThrow('User not found');
+  });
+
   it('logs in with the correct password', async () => {
     const bcrypt = require('bcryptjs');
     const hash = await bcrypt.hash('Correct123', 10);
