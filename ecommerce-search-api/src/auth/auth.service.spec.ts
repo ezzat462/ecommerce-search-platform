@@ -31,6 +31,24 @@ describe('AuthService (mocked Prisma + JWT)', () => {
     expect(result.user.role).toBe('CUSTOMER');
   });
 
+  it('ignores a client-supplied role and always registers as CUSTOMER', async () => {
+    // Regression test: an earlier version read dto.role, so anyone
+    // could self-register as ADMIN by sending {"role":"ADMIN"}.
+    const { service, prisma } = makeService(null);
+    const result = await service.register({
+      email: 'evil@shop.local',
+      password: 'Password123',
+      name: 'Evil',
+      role: 'ADMIN',
+    } as any);
+    expect(result.user.role).toBe('CUSTOMER');
+    expect(prisma.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ role: 'CUSTOMER' }),
+      }),
+    );
+  });
+
   it('refuses to register an existing email', async () => {
     const { service } = makeService({ email: 'a@b.com' });
     await expect(
