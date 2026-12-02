@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 export type SearchSort = 'relevance' | 'price_asc' | 'price_desc' | 'rating' | 'newest';
@@ -6,10 +6,12 @@ export type SearchSort = 'relevance' | 'price_asc' | 'price_desc' | 'rating' | '
 export class SearchDto {
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   q?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(100)
   category?: string; // category slug, e.g. "electronics"
 
   @IsOptional()
