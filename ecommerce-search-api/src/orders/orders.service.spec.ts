@@ -17,7 +17,17 @@ describe('OrdersService — transaction & stock logic (mocked Prisma)', () => {
       product: { update: jest.fn().mockResolvedValue({}) },
     };
     const prisma = { $transaction: jest.fn((cb: any) => cb(tx)) } as any;
-    return { service: new OrdersService(prisma), prisma, tx };
+    const mockPayment = {
+      chargeMockCard: jest
+        .fn()
+        .mockResolvedValue({ transactionId: 'MOCK-TEST-123' }),
+    };
+    return {
+      service: new OrdersService(prisma, mockPayment as any),
+      prisma,
+      tx,
+      mockPayment,
+    };
   }
 
   const headphones = { productId: 'p1', quantity: 2, product: { name: 'Headphones', price: 50, stock: 5 } };
@@ -36,6 +46,29 @@ describe('OrdersService — transaction & stock logic (mocked Prisma)', () => {
       data: { stock: { decrement: 1 } },
     });
     expect(tx.cartItem.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+  });
+
+  it('creates a COD order as PENDING without charging anything', async () => {
+    const { service, tx, mockPayment } = makeService([headphones, mouse]);
+    const order = await service.createOrder('user-1', { paymentMethod: 'COD' });
+    expect(order.paymentMethod).toBe('COD');
+    expect(order.paymentStatus).toBe('PENDING');
+    expect(order.status).toBe('PENDING');
+    expect(order.transactionId).toBeNull();
+    expect(mockPayment.chargeMockCard).not.toHaveBeenCalled();
+  });
+
+  it('creates a mock-card order as PAID with a fake transaction id', async () => {
+    const { service, tx, mockPayment } = makeService([headphones, mouse]);
+    const order = await service.createOrder('user-1', {
+      paymentMethod: 'MOCK_CARD',
+      cardLast4: '4242',
+    });
+    expect(mockPayment.chargeMockCard).toHaveBeenCalledWith(125);
+    expect(order.paymentMethod).toBe('MOCK_CARD');
+    expect(order.paymentStatus).toBe('PAID');
+    expect(order.status).toBe('PAID');
+    expect(order.transactionId).toBe('MOCK-TEST-123');
   });
 
   it('refuses an empty cart', async () => {
