@@ -1,6 +1,7 @@
 // صفحة منتج واحد: التفاصيل + التقييمات + إضافة تقييم + إضافة للسلة
+// + منتجات مشابهة من نفس القسم. الضيف بيضيف للسلة عادي (سلة الضيف).
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   cartApi,
   productsApi,
@@ -11,18 +12,29 @@ import {
 } from '../api';
 import { useAuth } from '../auth';
 import { useLanguage } from '../language';
+import {
+  addGuestItem,
+  SERVER_CART_CHANGED_EVENT,
+} from '../guestCart';
+import {
+  categoryLabel,
+  displayDescription,
+  displayName,
+} from '../productUtils';
+import { ProductDetailSkeleton } from '../components/Skeleton';
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
-  const { t } = useLanguage();
-  const navigate = useNavigate();
+  const { lang, t } = useLanguage();
 
   const [product, setProduct] = useState<(Product & { reviews?: Review[] }) | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [related, setRelated] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  const [qty, setQty] = useState(1);
 
   // التقييم الجديد
   const [rating, setRating] = useState(5);
@@ -31,6 +43,7 @@ export default function ProductPage() {
   useEffect(() => {
     if (!id) return;
     setLoading(true);
+    setQty(1);
     Promise.all([
       productsApi.getById(id), // المنتج + آخر 5 تقييمات
       reviewsApi.list(id), // كل التقييمات
@@ -38,6 +51,16 @@ export default function ProductPage() {
       .then(([p, r]) => {
         setProduct(p);
         setReviews(r);
+        // منتجات مشابهة: نفس القسم، من غير المنتج نفسه، لحد 4
+        const slug = p.category?.slug;
+        if (slug) {
+          productsApi
+            .search({ category: slug, page: 1, limit: 5 })
+            .then((res) =>
+              setRelated(res.items.filter((it) => it.id !== p.id).slice(0, 4)),
+            )
+            .catch(() => {});
+        }
       })
       .catch((e) => setError(e instanceof Error ? e.message : t('product.loadError')))
       .finally(() => setLoading(false));
@@ -45,13 +68,17 @@ export default function ProductPage() {
   }, [id]);
 
   async function addToCart() {
+    if (!id || !product) return;
+    const quantity = Math.max(1, qty);
+    // الضيف بيضيف لسلة الضيف (localStorage) — من غير تحويل للدخول.
     if (!user) {
-      navigate('/login');
+      addGuestItem(id, quantity);
+      setMsg(t('product.added'));
       return;
     }
-    if (!id) return;
     try {
-      await cartApi.add(id, 1);
+      await cartApi.add(id, quantity);
+      window.dispatchEvent(new Event(SERVER_CART_CHANGED_EVENT));
       setMsg(t('product.added'));
     } catch (e) {
       setError(e instanceof Error ? e.message : t('product.addError'));
@@ -67,12 +94,15 @@ export default function ProductPage() {
       setComment('');
       const r = await reviewsApi.list(id);
       setReviews(r);
+      // التقييم الجديد بيغيّر متوسط المنتج — نحدّث الرقم المعروض
+      const p = await productsApi.getById(id);
+      setProduct(p);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('product.reviewError'));
     }
   }
 
-  if (loading) return <p>{t('common.loading')}</p>;
+  if (loading) return <ProductDetailSkeleton />;
   if (error && !product) return <div className="error">{error}</div>;
   if (!product) return <p>{t('product.notFound')}</p>;
 
@@ -83,20 +113,28 @@ export default function ProductPage() {
 
       <div className="card">
         <div className="row space-between">
-          <h1>{product.name}</h1>
-          <span className="badge">{product.category?.name ?? ''}</span>
+          <h1>{displayName(product, lang)}</h1>
+          <span className="badge">
+            {categoryLabel(product.category?.slug, product.category?.name, lang)}
+          </span>
         </div>
         {product.imageUrl && (
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 8 }}
-          />
+          <Link to={`/products/${product.id}`} className="product-img-link">
+            <img
+              src={product.imageUrl}
+              alt={displayName(product, lang)}
+              style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 8 }}
+            />
+          </Link>
         )}
-        <p>{product.description}</p>
+        <p>{displayDescription(product, lang)}</p>
         <div className="row">
           <span className="price">${toNumber(product.price)}</span>
-          <span>⭐ {product.rating} ({t('product.reviewsCount', { count: product.reviewCount })})</span>
+          {product.reviewCount > 0 ? (
+            <span>⭐ {product.rating} ({t('product.reviewsCount', { count: product.reviewCount })})</span>
+          ) : (
+            <span className="muted">{t('product.noReviews')}</span>
+          )}
           {product.stock > 0 ? (
             <span>{t('common.inStock', { stock: product.stock })}</span>
           ) : (
@@ -104,14 +142,66 @@ export default function ProductPage() {
           )}
         </div>
         <br />
-        <button
-          className="btn btn-primary"
-          onClick={addToCart}
-          disabled={product.stock <= 0}
-        >
-          {t('common.addToCart')}
-        </button>
+        <div className="row">
+          <label className="qty-picker">
+            {t('product.quantity')}
+            <span className="qty-controls">
+              <button
+                type="button"
+                className="qty-btn"
+                disabled={qty <= 1}
+                onClick={() => setQty((v) => Math.max(1, v - 1))}
+              >
+                −
+              </button>
+              <span>{qty}</span>
+              <button
+                type="button"
+                className="qty-btn"
+                disabled={qty >= product.stock}
+                onClick={() => setQty((v) => Math.min(product.stock, v + 1))}
+              >
+                +
+              </button>
+            </span>
+          </label>
+          <button
+            className="btn btn-primary"
+            onClick={addToCart}
+            disabled={product.stock <= 0}
+          >
+            {t('common.addToCart')}
+          </button>
+        </div>
       </div>
+
+      {related.length > 0 && (
+        <>
+          <h2>{t('product.relatedTitle')}</h2>
+          <div className="grid">
+            {related.map((p) => (
+              <article key={p.id} className="card product-card">
+                {p.imageUrl && (
+                  <Link to={`/products/${p.id}`} className="product-img-link">
+                    <img src={p.imageUrl} alt={displayName(p, lang)} />
+                  </Link>
+                )}
+                <h3>
+                  <Link to={`/products/${p.id}`}>{displayName(p, lang)}</Link>
+                </h3>
+                <div className="row space-between">
+                  <span className="price">${toNumber(p.price)}</span>
+                  {p.reviewCount > 0 ? (
+                    <span>⭐ {p.rating} ({p.reviewCount})</span>
+                  ) : (
+                    <span className="muted">{t('product.noReviews')}</span>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
 
       <h2>{t('product.reviewsTitle')}</h2>
       {reviews.length === 0 && <p className="muted">{t('product.noReviews')}</p>}
