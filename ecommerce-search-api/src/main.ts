@@ -6,6 +6,11 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // Railway (and any reverse proxy) terminates TLS and forwards the
+  // client IP in X-Forwarded-For. Trust the first proxy hop so req.ip
+  // is the real client — the rate-limit guard counts per client IP.
+  app.getHttpAdapter().getInstance().set('trust proxy', 1);
+
   // Reject requests that fail DTO validation (400) instead of letting bad
   // data reach the services.
   app.useGlobalPipes(
