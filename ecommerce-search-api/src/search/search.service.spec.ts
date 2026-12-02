@@ -38,6 +38,34 @@ describe('SearchService (pure helpers — no database needed)', () => {
     expect(params).toContain('wireless headphones');
   });
 
+  it('matches Arabic queries with ILIKE and similarity on the Arabic columns', () => {
+    const { sql, params } = service.buildSearchQuery({
+      q: 'سماعات',
+      sort: 'relevance',
+      page: 1,
+      limit: 20,
+    });
+    expect(sql).toContain('p."nameAr"');
+    expect(sql).toContain('p."descriptionAr"');
+    expect(sql).toContain("ILIKE '%' || $");
+    expect(sql).toContain('similarity(p."nameAr"');
+    expect(sql).toContain('similarity(p."descriptionAr"');
+    expect(params).toContain('سماعات');
+  });
+
+  it('scores an Arabic name match in computeRelevance', () => {
+    const score = service.computeRelevance(
+      {
+        name: 'Wireless Headphones',
+        nameAr: 'سماعات لاسلكية بعزل الضوضاء',
+        description: 'Bluetooth headphones',
+        rating: 4.5,
+      },
+      'سماعات',
+    );
+    expect(score).toBeGreaterThan(0.7);
+  });
+
   it('builds SQL with category and price filters and pagination', () => {
     const { sql, params } = service.buildSearchQuery({
       category: 'electronics',
