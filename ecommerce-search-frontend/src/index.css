@@ -502,3 +502,158 @@ textarea {
   flex: 1;
   min-width: 0;
 }
+
+/* ---------- بطاقات السلة (موبايل) — مخفية على الديسكتوب ---------- */
+/* الجدول بيظهر على الديسكتوب، والبطاقات بتظهر على الموبايل بس
+   (التبديل في الـ media query اللي تحت). */
+.cart-cards {
+  display: none;
+}
+
+.cart-card-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cart-card-top {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.cart-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cart-card-info a {
+  overflow-wrap: break-word;
+}
+
+.cart-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cart-card-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- موبايل: شاشات صغيرة (حتى 640px) ---------- */
+@media (max-width: 640px) {
+  /* أمان عام: مفيش أي عنصر يمدّ الصفحة بالعرض */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  img {
+    max-width: 100%;
+  }
+
+  .container {
+    padding: 16px 12px 32px;
+  }
+
+  /* الشريط العلوي — أضيق، والصفوف بتلف بشكل نضيف */
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px 12px;
+    font-size: 14px;
+  }
+
+  .logo {
+    font-size: 16px;
+  }
+
+  .nav {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .user-area {
+    margin-inline-start: 0;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  /* شبكة المنتجات — عمود واحد */
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* الرئيسية — عنوان أصغر وبحث بيلف */
+  .hero {
+    padding: 28px 16px;
+  }
+
+  .hero h1 {
+    font-size: 26px;
+  }
+
+  .hero-search {
+    flex-wrap: wrap;
+  }
+
+  .hero-search input {
+    min-width: 0;
+  }
+
+  /* صندوق البحث والفلاتر — كل حقل بعرض كامل */
+  .search-box .field,
+  .search-box .grow {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .search-box .btn {
+    flex: 1 1 auto;
+  }
+
+  /* السلة — الجدول يختفي والبطاقات تظهر */
+  .cart-table {
+    display: none;
+  }
+
+  .cart-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ملخص السلة / الطلب بعرض كامل */
+  .summary {
+    width: 100%;
+  }
+
+  /* خيارات الدفع بتلف لو ضاقت */
+  .payment-option {
+    flex-wrap: wrap;
+  }
+
+  /* نصوص طويلة من غير مسافات (زي رقم العملية) متكسرش العرض */
+  .card,
+  .error,
+  .success,
+  .muted {
+    overflow-wrap: break-word;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+  }
+}
