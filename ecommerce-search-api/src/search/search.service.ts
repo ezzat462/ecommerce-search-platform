@@ -15,6 +15,20 @@ import { SearchDto } from './search.dto';
  *  2b. Arabic queries: the English tsvector cannot match Arabic text,
  *     so Arabic words also match with `ILIKE %query%` and
  *     `similarity()` on the Arabic columns `nameAr` / `descriptionAr`.
+ *     On top of that, a light stemmer (`normalizeArabicWord`) strips
+ *     the article ال and one plural/feminine suffix (ات، ون، ين، ان،
+ *     ة، ه) after normalising أ/إ/آ → ا and ى → ي, so a singular
+ *     query and its plural share one stem ("سماعة" / "سماعات" →
+ *     "سماع") and find the same products. Each stem is bound as its
+ *     own parameter and matched with `ILIKE %stem%` on nameAr /
+ *     descriptionAr (AND across stems, OR between the columns), and
+ *     adds `similarity(nameAr, stem)` to the rank. The stem branch
+ *     also normalises the stored columns with
+ *     `translate(..., 'أإآى', 'اااي')`, so a query typed without
+ *     hamza ("راس") still finds a stored "رأس" (the translate()
+ *     wrapper means the trigram index cannot serve the stem branch —
+ *     irrelevant at this catalog size). Broken plurals
+ *     (حذاء / أحذية) are NOT handled — suffix stripping only.
  *  3. Final relevance = ts_rank + similarity. Results are sorted by
  *     that score unless the caller asks for price / rating / newest.
  *  4. Results are cached for 60 seconds (Redis if available, otherwise
@@ -36,6 +50,62 @@ export class SearchService {
   // ------------------------------------------------------------------
 
   /**
+   * Light Arabic stemming for search (see the header comment §2b).
+   *
+   * Why it exists: the English tsvector cannot stem Arabic, and a
+   * singular is usually NOT a substring of its plural — "سماعة" is
+   * not inside "سماعات" (ة vs ات) — so `ILIKE %query%` misses it and
+   * the trigram similarity (~0.16) stays below the 0.2 threshold.
+   * Stemming the query to the same root as the stored word fixes the
+   * common singular/plural cases without a dictionary.
+   *
+   * Rules, in order:
+   *  1. Normalise alef forms أ/إ/آ → ا, and ى → ي.
+   *  2. Strip a leading ال (definite article).
+   *  3. Strip ONE trailing suffix, longest first: ات, then ون / ين /
+   *     ان, then ة / ه — only if at least 2 letters remain, and ون /
+   *     ين / ان are only stripped when the letter before them is not
+   *     ي or و (in "تلفزيون" the ون is part of the root, not a plural
+   *     suffix, so it stays untouched).
+   * Words without Arabic letters are returned unchanged.
+   */
+  normalizeArabicWord(word: string): string {
+    if (!/[\u0600-\u06FF]/.test(word)) return word;
+    let w = word.replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+    if (w.startsWith('ال')) w = w.slice(2);
+    const suffixes = ['ات', 'ون', 'ين', 'ان', 'ة', 'ه'];
+    for (const suf of suffixes) {
+      if (!w.endsWith(suf)) continue;
+      if (w.length - suf.length < 2) continue;
+      if (
+        (suf === 'ون' || suf === 'ين' || suf === 'ان') &&
+        (w[w.length - suf.length - 1] === 'ي' ||
+          w[w.length - suf.length - 1] === 'و')
+      ) {
+        continue;
+      }
+      w = w.slice(0, -suf.length);
+      break;
+    }
+    return w;
+  }
+
+  /**
+   * Stems of the Arabic words in a query, deduplicated, in order.
+   * Non-Arabic words are ignored; words that stem to nothing are
+   * dropped.
+   */
+  arabicStems(query: string): string[] {
+    const stems: string[] = [];
+    for (const word of query.split(/\s+/)) {
+      if (!word || !/[\u0600-\u06FF]/.test(word)) continue;
+      const stem = this.normalizeArabicWord(word);
+      if (stem && !stems.includes(stem)) stems.push(stem);
+    }
+    return stems;
+  }
+
+  /**
    * Simple in-memory relevance score, used by tests and as a fallback.
    * Title matches count most, then description matches, then rating.
    * Arabic names/descriptions are scored too (they are part of the
@@ -54,10 +124,26 @@ export class SearchService {
   ): number {
     const q = query.trim().toLowerCase();
     if (!q) return product.rating / 5;
-    const words = q.split(/\s+/).filter(Boolean);
+    // Arabic query words are stemmed first (سماعة / سماعات → سماع),
+    // so the in-memory ranking agrees with the SQL stem branch.
+    // English words pass through normalizeArabicWord unchanged.
+    const words = q
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => this.normalizeArabicWord(w));
     let score = 0;
-    const name = `${product.name} ${product.nameAr ?? ''}`.toLowerCase();
-    const desc = `${product.description} ${product.descriptionAr ?? ''}`.toLowerCase();
+    // Stored text is normalised the same way as the query stems
+    // (أ/إ/آ → ا, ى → ي) so "راس" matches a stored "رأس".
+    // Suffixes are NOT stripped from stored text — only the query
+    // is stemmed.
+    const normalizeStored = (s: string) =>
+      s.replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
+    const name = normalizeStored(
+      `${product.name} ${product.nameAr ?? ''}`,
+    ).toLowerCase();
+    const desc = normalizeStored(
+      `${product.description} ${product.descriptionAr ?? ''}`,
+    ).toLowerCase();
     for (const w of words) {
       if (name === w) score += 1.0;
       else if (name.includes(w)) score += 0.7;
@@ -97,7 +183,8 @@ export class SearchService {
     let rankExpr = 'p.rating / 5.0';
 
     if (dto.q?.trim()) {
-      params.push(dto.q.trim());
+      const query = dto.q.trim();
+      params.push(query);
       const qParam = `$${params.length}`;
       // plainto_tsquery turns "wireless headphones" into a tsquery;
       // ts_rank scores the match; similarity() is the typo-tolerant part.
@@ -106,9 +193,38 @@ export class SearchService {
       // (nameAr/descriptionAr) — the same parameter is reused for both,
       // so English queries simply never match the Arabic conditions.
       rankExpr = `(ts_rank(p."searchVector", plainto_tsquery('english', ${qParam})) + similarity(p.name, ${qParam}) + coalesce(similarity(p."nameAr", ${qParam}), 0) + coalesce(similarity(p."descriptionAr", ${qParam}), 0))`;
-      conditions.push(
-        `(p."searchVector" @@ plainto_tsquery('english', ${qParam}) OR similarity(p.name, ${qParam}) > 0.2 OR p."nameAr" ILIKE '%' || ${qParam} || '%' OR p."descriptionAr" ILIKE '%' || ${qParam} || '%' OR similarity(p."nameAr", ${qParam}) > 0.2 OR similarity(p."descriptionAr", ${qParam}) > 0.2)`,
-      );
+      const queryParts = [
+        `p."searchVector" @@ plainto_tsquery('english', ${qParam})`,
+        `similarity(p.name, ${qParam}) > 0.2`,
+        `p."nameAr" ILIKE '%' || ${qParam} || '%'`,
+        `p."descriptionAr" ILIKE '%' || ${qParam} || '%'`,
+        `similarity(p."nameAr", ${qParam}) > 0.2`,
+        `similarity(p."descriptionAr", ${qParam}) > 0.2`,
+      ];
+      // Arabic stemming: a singular query must find the plural form
+      // ("سماعة" → stem "سماع" → matches "سماعات"). Each stem is its
+      // own bound parameter, reused for the ILIKE match and for the
+      // rank contribution, exactly like the main query parameter.
+      // The stem branch is one more OR alternative (all previous
+      // branches are untouched), requiring EVERY stem to match nameAr
+      // or descriptionAr — AND across stems, OR between the columns.
+      const stems = this.arabicStems(query);
+      if (stems.length > 0) {
+        const stemParams: string[] = [];
+        const stemBranch = stems
+          .map((stem) => {
+            params.push(stem);
+            const stemParam = `$${params.length}`;
+            stemParams.push(stemParam);
+            return `(translate(p."nameAr", 'أإآى', 'اااي') ILIKE '%' || ${stemParam} || '%' OR translate(p."descriptionAr", 'أإآى', 'اااي') ILIKE '%' || ${stemParam} || '%')`;
+          })
+          .join(' AND ');
+        queryParts.push(`(${stemBranch})`);
+        rankExpr = `(${rankExpr} + ${stemParams
+          .map((sp) => `coalesce(similarity(translate(p."nameAr", 'أإآى', 'اااي'), ${sp}), 0)`)
+          .join(' + ')})`;
+      }
+      conditions.push(`(${queryParts.join(' OR ')})`);
     }
     if (dto.category) {
       params.push(dto.category);
