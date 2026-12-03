@@ -116,12 +116,9 @@ npm run dev
 
 ---
 
-## Demo Credentials
+## Accounts
 
-| Role | Email | Password |
-|---|---|---|
-| **Administrator** | `admin@shop.local` | `Admin123!` |
-| **Customer** | `customer@shop.local` | `Customer123!` |
+The seed script creates an admin and a demo customer. Set the admin email and password with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` before seeding, and change every seeded password on any deployed environment.
 
 ---
 

@@ -39,8 +39,7 @@ npm run start:dev
 - الـ API على: `http://localhost:3000`
 - توثيق Swagger على: `http://localhost:3000/api/docs`
 - حسابات الـ seed:
-  - أدمن: `admin@shop.local` / `Admin123!`
-  - عميل تجريبي: `customer@shop.local` / `Customer123!`
+  - الأدمن والعميل التجريبي بيتعملوا من الـ seed. حدد بيانات الأدمن بـ `SEED_ADMIN_EMAIL` و`SEED_ADMIN_PASSWORD`، وغيّر كل كلمات السر على أي بيئة منشورة.
 
 ### الاختبارات
 

@@ -1,11 +1,11 @@
 // صفحة تسجيل الدخول — POST /auth/login
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useLanguage } from '../language';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -15,6 +15,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // لو مسجّل دخول بالفعل منفتحش صفحة الدخول تاني
+  if (user) return <Navigate to={from ?? '/'} replace />;
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -59,11 +62,6 @@ export default function LoginPage() {
       </form>
       <p className="auth-links">
         <Link to="/forgot-password">{t('auth.forgot')}</Link>
-      </p>
-      <p className="muted">
-        {t('auth.demo')}
-        <br />
-        {t('auth.demoCustomer')} customer@shop.local / Customer123!
       </p>
       <p>
         {t('auth.noAccount')} <Link to="/register">{t('auth.registerLink')}</Link>
