@@ -19,9 +19,9 @@ import {
 } from '../productUtils';
 import { ProductGridSkeleton } from '../components/Skeleton';
 
-// صورة الواجهة الرئيسية (Unsplash — واجهة محل).
+// صورة الواجهة الرئيسية (Unsplash — أكياس تسوق ملونة).
 const HERO_IMAGE =
-  'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80';
+  'https://images.unsplash.com/photo-1760565030307-f05068b2585d?auto=format&fit=crop&w=1200&q=80';
 
 export default function LandingPage() {
   const { lang, t } = useLanguage();
