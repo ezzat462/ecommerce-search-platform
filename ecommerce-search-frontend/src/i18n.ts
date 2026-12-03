@@ -14,7 +14,6 @@ export type Dict = Record<string, string>;
 const en: Dict = {
   'app.name': 'Online Store',
   'app.title': 'Online Store — Powerful Search',
-  'app.footer': 'A simple online store — NestJS + React.',
   'app.notFound': "This page doesn't exist.",
   'app.backHome': 'Back to home',
   'lang.switchToEnglish': 'English',
@@ -218,7 +217,6 @@ const en: Dict = {
 const ar: Dict = {
   'app.name': 'متجر إلكتروني',
   'app.title': 'متجر إلكتروني — بحث قوي',
-  'app.footer': 'متجر إلكتروني بسيط — NestJS + React.',
   'app.notFound': 'الصفحة دي مش موجودة.',
   'app.backHome': 'رجوع للرئيسية',
   'lang.switchToEnglish': 'English',
