@@ -154,7 +154,6 @@ export default function App() {
         </Routes>
       </main>
 
-      <footer className="footer">{t('app.footer')}</footer>
     </div>
   );
 }
