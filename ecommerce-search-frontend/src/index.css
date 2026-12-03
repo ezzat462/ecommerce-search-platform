@@ -770,15 +770,8 @@ html[lang="ar"] body {
 }
 
 /* أزرار الدخول/التسجيل للضيف في صفحة الدفع */
-.guest-auth {
-  background: #fff;
-  border: 1px solid #DDE5DD;
-  border-radius: 16px;
-  padding: 16px 20px;
-}
-.guest-auth p {
-  margin: 0 0 12px;
-  font-weight: 600;
+.guest-auth .error {
+  margin-bottom: 12px;
 }
 .guest-auth-actions {
   display: flex;
