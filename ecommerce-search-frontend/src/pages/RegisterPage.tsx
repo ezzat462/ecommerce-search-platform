@@ -1,7 +1,7 @@
 // صفحة تسجيل حساب جديد — POST /auth/register
 // كلمة السر لازم 8 حروف على الأقل (ده شرط الـ API).
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useLanguage } from '../language';
 
@@ -9,6 +9,7 @@ export default function RegisterPage() {
   const { register } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const from = (useLocation().state as { from?: string } | null)?.from;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,7 +22,7 @@ export default function RegisterPage() {
     setBusy(true);
     try {
       await register(name, email, password);
-      navigate('/');
+      navigate(from ?? '/');
     } catch (err) {
       setError(err instanceof Error ? err.message : t('auth.registerError'));
     } finally {

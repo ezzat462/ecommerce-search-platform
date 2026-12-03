@@ -768,3 +768,23 @@ textarea {
 html[lang="ar"] body {
   font-family: 'Cairo Variable', system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
 }
+
+/* أزرار الدخول/التسجيل للضيف في صفحة الدفع */
+.guest-auth {
+  background: #fff;
+  border: 1px solid #DDE5DD;
+  border-radius: 16px;
+  padding: 16px 20px;
+}
+.guest-auth p {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.guest-auth-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.guest-auth-actions .btn {
+  text-decoration: none;
+}

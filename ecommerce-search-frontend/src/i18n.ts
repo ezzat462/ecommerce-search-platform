@@ -138,6 +138,7 @@ const en: Dict = {
   'checkout.empty': 'Your cart is empty.',
   'checkout.loginRequired': 'Please log in to complete your order.',
   'checkout.loginBtn': 'Log In',
+  'checkout.registerBtn': 'Create Account',
   'checkout.orderError': 'Failed to create the order',
   'checkout.invalidCard': 'Please enter a valid 16-digit card number',
 
@@ -341,6 +342,7 @@ const ar: Dict = {
   'checkout.empty': 'السلة فاضية.',
   'checkout.loginRequired': 'سجّل دخولك عشان تكمّل طلبك.',
   'checkout.loginBtn': 'تسجيل الدخول',
+  'checkout.registerBtn': 'إنشاء حساب جديد',
   'checkout.orderError': 'فشل إنشاء الطلب',
   'checkout.invalidCard': 'دخّل رقم بطاقة صحيح من 16 رقم',
 
