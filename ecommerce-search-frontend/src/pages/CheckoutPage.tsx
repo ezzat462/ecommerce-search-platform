@@ -169,9 +169,12 @@ export default function CheckoutPage() {
       {error && <div className="error">{error}</div>}
 
       {rows.length === 0 ? (
-        <p>
-          {t('checkout.empty')} <Link to="/shop">{t('cart.goShopping')}</Link>
-        </p>
+        <div className="empty-state">
+          <p>{t('checkout.empty')}</p>
+          <Link to="/shop" className="btn btn-primary">
+            {t('cart.goShopping')}
+          </Link>
+        </div>
       ) : (
         <form onSubmit={placeOrder}>
           <h2>{t('checkout.summary')}</h2>

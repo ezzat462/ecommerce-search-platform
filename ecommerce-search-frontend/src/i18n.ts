@@ -94,7 +94,7 @@ const en: Dict = {
 
   'cart.title': 'Cart',
   'cart.empty': 'Your cart is empty.',
-  'cart.goShopping': 'Go shopping',
+  'cart.goShopping': 'Shop now',
   'cart.colProduct': 'Product',
   'cart.colPrice': 'Price',
   'cart.colQty': 'Quantity',
@@ -296,7 +296,7 @@ const ar: Dict = {
 
   'cart.title': 'السلة',
   'cart.empty': 'السلة فاضية.',
-  'cart.goShopping': 'روح اتسوق',
+  'cart.goShopping': 'تسوّق الآن',
   'cart.colProduct': 'المنتج',
   'cart.colPrice': 'السعر',
   'cart.colQty': 'الكمية',

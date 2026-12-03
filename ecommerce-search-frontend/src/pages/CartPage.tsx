@@ -145,9 +145,12 @@ export default function CartPage() {
       )}
 
       {rows.length === 0 ? (
-        <p>
-          {t('cart.empty')} <Link to="/shop">{t('cart.goShopping')}</Link>
-        </p>
+        <div className="empty-state">
+          <p>{t('cart.empty')}</p>
+          <Link to="/shop" className="btn btn-primary">
+            {t('cart.goShopping')}
+          </Link>
+        </div>
       ) : (
         <>
           <table className="table cart-table">
