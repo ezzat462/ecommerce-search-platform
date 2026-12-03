@@ -778,6 +778,21 @@ textarea {
   padding: 60px 0;
 }
 
+/* ---------- حالة الفراغ (السلة / الدفع) ---------- */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  background: #fff;
+  border: 1px solid #E6E8E0;
+  border-radius: 20px;
+}
+
+.empty-state p {
+  color: #4b5563;
+  font-size: 17px;
+  margin: 0 0 20px;
+}
+
 .field-error {
   color: #b91c1c;
   font-size: 13px;
