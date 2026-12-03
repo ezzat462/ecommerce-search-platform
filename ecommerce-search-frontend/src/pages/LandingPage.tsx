@@ -109,7 +109,7 @@ export default function LandingPage() {
               <div className="row space-between">
                 <span className="price">${toNumber(p.price)}</span>
                 {p.reviewCount > 0 ? (
-                  <span>★ {p.rating} ({p.reviewCount})</span>
+                  <span>{p.rating} ({p.reviewCount})</span>
                 ) : (
                   <span className="muted">{t('product.noReviews')}</span>
                 )}
