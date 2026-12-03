@@ -2,6 +2,7 @@
 // زر "تسوّق الآن" بيودّي لصفحة المتجر (/shop) اللي فيها البحث والفلاتر.
 // صندوق البحث هنا بيودّي لـ /shop?q=... بنفس كلمة البحث.
 // لما البيانات لسه بتحمّل بنعرض skeleton بدل الفراغ.
+import { StarIcon } from '../components/Stars';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -109,7 +110,7 @@ export default function LandingPage() {
               <div className="row space-between">
                 <span className="price">${toNumber(p.price)}</span>
                 {p.reviewCount > 0 ? (
-                  <span>{p.rating} ({p.reviewCount})</span>
+                  <span><StarIcon /> {p.rating} ({p.reviewCount})</span>
                 ) : (
                   <span className="muted">{t('product.noReviews')}</span>
                 )}

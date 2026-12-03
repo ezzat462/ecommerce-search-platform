@@ -1,5 +1,6 @@
 // صفحة منتج واحد: التفاصيل + التقييمات + إضافة تقييم + إضافة للسلة
 // + منتجات مشابهة من نفس القسم. الضيف بيضيف للسلة عادي (سلة الضيف).
+import { Stars, StarIcon } from '../components/Stars';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -131,7 +132,7 @@ export default function ProductPage() {
         <div className="row">
           <span className="price">${toNumber(product.price)}</span>
           {product.reviewCount > 0 ? (
-            <span>{product.rating} ({t('product.reviewsCount', { count: product.reviewCount })})</span>
+            <span><StarIcon /> {product.rating} ({t('product.reviewsCount', { count: product.reviewCount })})</span>
           ) : (
             <span className="muted">{t('product.noReviews')}</span>
           )}
@@ -192,7 +193,7 @@ export default function ProductPage() {
                 <div className="row space-between">
                   <span className="price">${toNumber(p.price)}</span>
                   {p.reviewCount > 0 ? (
-                    <span>{p.rating} ({p.reviewCount})</span>
+                    <span><StarIcon /> {p.rating} ({p.reviewCount})</span>
                   ) : (
                     <span className="muted">{t('product.noReviews')}</span>
                   )}
@@ -207,7 +208,7 @@ export default function ProductPage() {
       {reviews.length === 0 && <p className="muted">{t('product.noReviews')}</p>}
       {reviews.map((r) => (
         <div key={r.id} className="review">
-          <strong>{r.user?.name ?? t('product.userFallback')}</strong> — {r.rating}/5
+          <strong>{r.user?.name ?? t('product.userFallback')}</strong> — <Stars value={r.rating} />
           {r.comment && <p>{r.comment}</p>}
         </div>
       ))}

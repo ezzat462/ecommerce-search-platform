@@ -5,6 +5,7 @@
 // يدوس على قسم في الرئيسية أو يبحث من صندوق البحث اللي هناك.
 // الضيف (من غير تسجيل دخول) بيضيف للسلة عادي — سلة الضيف بتتحفظ
 // في localStorage وبتتنقل لحسابه أول ما يسجّل دخول.
+import { StarIcon } from '../components/Stars';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -254,7 +255,7 @@ export default function HomePage() {
                 <div className="row space-between">
                   <span className="price">${toNumber(p.price)}</span>
                   {p.reviewCount > 0 ? (
-                    <span>{p.rating} ({p.reviewCount})</span>
+                    <span><StarIcon /> {p.rating} ({p.reviewCount})</span>
                   ) : (
                     <span className="muted">{t('product.noReviews')}</span>
                   )}
