@@ -24,6 +24,7 @@ import {
 } from '../guestCart';
 import { displayName } from '../productUtils';
 import { RowsSkeleton } from '../components/Skeleton';
+import { StarIcon } from '../components/Stars';
 
 interface CartRow {
   productId: string;
@@ -38,6 +39,8 @@ export default function CartPage() {
   const [rows, setRows] = useState<CartRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // منتجات مقترحة لما السلة تبقى فاضية — أعلى المنتجات تقييما.
+  const [suggested, setSuggested] = useState<Product[]>([]);
   // الصف اللي بيتعدّل حاليا — أزراره بس اللي بتتقفل، مش الصفحة كلها.
   const [busyRow, setBusyRow] = useState<string | null>(null);
 
@@ -45,15 +48,14 @@ export default function CartPage() {
     setLoading(true);
     setError('');
     try {
+      let newRows: CartRow[];
       if (user) {
         const cart = await cartApi.get();
-        setRows(
-          cart.items.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            product: item.product,
-          })),
-        );
+        newRows = cart.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          product: item.product,
+        }));
       } else {
         const guestItems = getGuestCart();
         const products = await Promise.all(
@@ -61,15 +63,29 @@ export default function CartPage() {
             productsApi.getById(it.productId).catch(() => null),
           ),
         );
-        setRows(
-          guestItems
-            .map((it, i) => ({
-              productId: it.productId,
-              quantity: it.quantity,
-              product: products[i],
-            }))
-            .filter((r): r is CartRow => r.product !== null),
-        );
+        newRows = guestItems
+          .map((it, i) => ({
+            productId: it.productId,
+            quantity: it.quantity,
+            product: products[i],
+          }))
+          .filter((r): r is CartRow => r.product !== null);
+      }
+      setRows(newRows);
+      // السلة فاضية: نجيب منتجات مقترحة بدل الفراغ.
+      if (newRows.length === 0) {
+        try {
+          const res = await productsApi.search({
+            sort: 'rating',
+            page: 1,
+            limit: 4,
+          });
+          setSuggested(res.items);
+        } catch {
+          setSuggested([]);
+        }
+      } else {
+        setSuggested([]);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('cart.loadError'));
@@ -145,12 +161,48 @@ export default function CartPage() {
       )}
 
       {rows.length === 0 ? (
-        <div className="empty-state">
-          <p>{t('cart.empty')}</p>
-          <Link to="/shop" className="btn btn-primary">
-            {t('cart.goShopping')}
-          </Link>
-        </div>
+        <>
+          <div className="empty-state">
+            <p>{t('cart.empty')}</p>
+            <Link to="/shop" className="btn btn-primary">
+              {t('cart.goShopping')}
+            </Link>
+          </div>
+          {suggested.length > 0 && (
+            <>
+              <h2 className="suggested-title">{t('cart.suggested')}</h2>
+              <div className="grid">
+                {suggested.map((p) => (
+                  <article key={p.id} className="card product-card">
+                    {p.imageUrl && (
+                      <Link
+                        to={`/products/${p.id}`}
+                        className="product-img-link"
+                      >
+                        <img src={p.imageUrl} alt={displayName(p, lang)} />
+                      </Link>
+                    )}
+                    <h3>
+                      <Link to={`/products/${p.id}`}>
+                        {displayName(p, lang)}
+                      </Link>
+                    </h3>
+                    <div className="row space-between">
+                      <span className="price">${toNumber(p.price)}</span>
+                      {p.reviewCount > 0 ? (
+                        <span>
+                          <StarIcon /> {p.rating} ({p.reviewCount})
+                        </span>
+                      ) : (
+                        <span className="muted">{t('product.noReviews')}</span>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </>
       ) : (
         <>
           <table className="table cart-table">
