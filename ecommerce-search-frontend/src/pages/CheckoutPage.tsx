@@ -326,11 +326,16 @@ export default function CheckoutPage() {
           </div>
 
           {!user ? (
-            <div className="error">
-              {t('checkout.loginRequired')}{' '}
-              <Link to="/login" state={{ from: '/checkout' }}>
-                {t('checkout.loginBtn')}
-              </Link>
+            <div className="guest-auth">
+              <p>{t('checkout.loginRequired')}</p>
+              <div className="guest-auth-actions">
+                <Link to="/login" state={{ from: '/checkout' }} className="btn btn-primary">
+                  {t('checkout.loginBtn')}
+                </Link>
+                <Link to="/register" state={{ from: '/checkout' }} className="btn btn-dark">
+                  {t('checkout.registerBtn')}
+                </Link>
+              </div>
             </div>
           ) : (
             <button
