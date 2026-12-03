@@ -404,6 +404,18 @@ textarea {
   display: block;
 }
 
+/* كلمة "السلة" جنب الأيقونة — بتختفي على الشاشات الضيقة والأيقونة والشارة يفضلو */
+.cart-label {
+  margin-inline-start: 6px;
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .cart-label {
+    display: none;
+  }
+}
+
 .cart-badge {
   position: absolute;
   top: -8px;
@@ -744,4 +756,9 @@ textarea {
 .field-error {
   color: #b91c1c;
   font-size: 13px;
+}
+
+/* العربي بخط Cairo (self-hosted) — الإنجليزي يفضل بخط النظام زي ما هو */
+html[lang="ar"] body {
+  font-family: 'Cairo Variable', system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
 }
