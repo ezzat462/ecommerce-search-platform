@@ -89,6 +89,7 @@ export default function App() {
               <circle cx="19" cy="21" r="1.5" />
               <path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.5L22 7H6" />
             </svg>
+            <span className="cart-label">{t('nav.cart')}</span>
             {cartCount > 0 && (
               <span className="cart-badge" key={cartCount}>
                 {cartCount}
