@@ -770,7 +770,8 @@ textarea {
   max-height: 420px;
   object-fit: contain;
   border-radius: 12px;
-  background: #E8EFE3;
+  /* خلفية بيضاء زي الكارت عشان الأشرطة الجانبية متبانش */
+  background: #fff;
 }
 
 .not-found {
