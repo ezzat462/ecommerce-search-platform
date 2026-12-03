@@ -12,8 +12,16 @@ import {
   type Product,
 } from '../api';
 import { useLanguage } from '../language';
-import { categoryLabel, displayName } from '../productUtils';
+import {
+  categoryImage,
+  categoryLabel,
+  displayName,
+} from '../productUtils';
 import { ProductGridSkeleton } from '../components/Skeleton';
+
+// صورة الواجهة الرئيسية (Unsplash — واجهة محل).
+const HERO_IMAGE =
+  'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80';
 
 export default function LandingPage() {
   const { lang, t } = useLanguage();
@@ -51,22 +59,29 @@ export default function LandingPage() {
   return (
     <div>
       <section className="hero card">
-        <h1>{t('landing.heroTitle')}</h1>
-        <p>{t('landing.tagline')}</p>
-        <form className="hero-search" onSubmit={onHeroSearch}>
-          <input
-            value={heroQ}
-            onChange={(e) => setHeroQ(e.target.value)}
-            placeholder={t('landing.searchPlaceholder')}
-            aria-label={t('landing.searchPlaceholder')}
-          />
-          <button className="btn btn-primary" type="submit">
-            {t('landing.searchBtn')}
-          </button>
-        </form>
-        <Link to="/shop" className="btn btn-primary">
-          {t('landing.shopNow')}
-        </Link>
+        <div className="hero-text">
+          <h1>{t('landing.heroTitle')}</h1>
+          <p>{t('landing.tagline')}</p>
+          <form className="hero-search" onSubmit={onHeroSearch}>
+            <input
+              value={heroQ}
+              onChange={(e) => setHeroQ(e.target.value)}
+              placeholder={t('landing.searchPlaceholder')}
+              aria-label={t('landing.searchPlaceholder')}
+            />
+            <button className="btn btn-primary" type="submit">
+              {t('landing.searchBtn')}
+            </button>
+          </form>
+          <Link to="/shop" className="btn btn-primary">
+            {t('landing.shopNow')}
+          </Link>
+        </div>
+        <img
+          className="hero-img"
+          src={HERO_IMAGE}
+          alt={t('landing.heroTitle')}
+        />
       </section>
 
       {error && <div className="error">{error}</div>}
@@ -82,6 +97,9 @@ export default function LandingPage() {
               to={`/shop?category=${encodeURIComponent(c.slug)}`}
               className="card category-card"
             >
+              {categoryImage(c.slug) && (
+                <img src={categoryImage(c.slug)} alt="" aria-hidden="true" />
+              )}
               <h3>{categoryLabel(c.slug, c.name, lang)}</h3>
               <span className="muted">{t('landing.browse')}</span>
             </Link>
