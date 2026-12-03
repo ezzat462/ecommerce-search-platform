@@ -162,7 +162,7 @@ export default function CheckoutPage() {
 
       {/* شارة الوضع التجريبي — ظاهرة طول الوقت في صفحة الدفع */}
       <div className="test-mode-banner">
-        <strong>⚠️ {t('checkout.testMode')}</strong>
+        <strong>{t('checkout.testMode')}</strong>
         <span>{t('checkout.testModeDesc')}</span>
       </div>
 
