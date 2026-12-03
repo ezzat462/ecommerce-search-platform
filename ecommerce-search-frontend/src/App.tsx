@@ -107,7 +107,7 @@ export default function App() {
           {loading ? null : user ? (
             <>
               <span>
-                {t('nav.hello', { name: user.name })}{' '}
+                {t('nav.hello', { name: user.name || user.email })}{' '}
                 {user.role === 'ADMIN' ? t('nav.adminBadge') : ''}
               </span>
               <button className="btn btn-ghost" onClick={logout}>

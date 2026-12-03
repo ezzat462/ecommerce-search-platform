@@ -131,7 +131,7 @@ export default function ProductPage() {
         <div className="row">
           <span className="price">${toNumber(product.price)}</span>
           {product.reviewCount > 0 ? (
-            <span>⭐ {product.rating} ({t('product.reviewsCount', { count: product.reviewCount })})</span>
+            <span>★ {product.rating} ({t('product.reviewsCount', { count: product.reviewCount })})</span>
           ) : (
             <span className="muted">{t('product.noReviews')}</span>
           )}
@@ -192,7 +192,7 @@ export default function ProductPage() {
                 <div className="row space-between">
                   <span className="price">${toNumber(p.price)}</span>
                   {p.reviewCount > 0 ? (
-                    <span>⭐ {p.rating} ({p.reviewCount})</span>
+                    <span>★ {p.rating} ({p.reviewCount})</span>
                   ) : (
                     <span className="muted">{t('product.noReviews')}</span>
                   )}
@@ -207,7 +207,7 @@ export default function ProductPage() {
       {reviews.length === 0 && <p className="muted">{t('product.noReviews')}</p>}
       {reviews.map((r) => (
         <div key={r.id} className="review">
-          <strong>{r.user?.name ?? t('product.userFallback')}</strong> — {'⭐'.repeat(r.rating)}
+          <strong>{r.user?.name ?? t('product.userFallback')}</strong> — {'★'.repeat(r.rating)}
           {r.comment && <p>{r.comment}</p>}
         </div>
       ))}
@@ -223,7 +223,7 @@ export default function ProductPage() {
             >
               {[5, 4, 3, 2, 1].map((n) => (
                 <option key={n} value={n}>
-                  {n} ⭐
+                  {n} ★
                 </option>
               ))}
             </select>
